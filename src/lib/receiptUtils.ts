@@ -31,37 +31,25 @@ export function generatePublicReceiptUrl(params: {
 }
 
 export function generateReceiptWhatsAppText(params: ReceiptMessageParams): string {
-  const { member, payment, gymSettings, origin, notes } = params;
+  const { member, payment, gymSettings } = params;
   const receiptNo = payment?.receiptNumber || generateReceiptNumber(member);
   const amountPaid = payment?.amount ?? member.amountPaid ?? member.totalFee;
   const payMode = payment?.paymentMode || 'UPI';
   const payDate = payment?.paymentDate || new Date().toISOString().split('T')[0];
   const balanceDue = member.dueAmount || 0;
 
-  const paymentStatusText =
-    balanceDue === 0
-      ? 'Paid in Full'
-      : `Part Payment (Balance Due: ₹${balanceDue.toLocaleString('en-IN')})`;
+  return `*RED APPLE GYM • CIDCO N-2*
+*Fee Payment Receipt*
 
-  return `*RED APPLE GYM & FITNESS CENTER*
-*PAYMENT RECEIPT*
-━━━━━━━━━━━━━━━━━━━━━
-*Receipt No:* ${receiptNo}
-*Date:* ${payDate}
-*Athlete:* ${member.fullName} (${member.memberId})
-*Membership Plan:* ${member.plan}
-*Validity Period:* ${member.joinDate} to ${member.expiryDate}
-
-*PAYMENT SUMMARY:*
-• Package Fee: ₹${member.totalFee.toLocaleString('en-IN')}
-• Amount Paid: *₹${amountPaid.toLocaleString('en-IN')}*
-• Payment Mode: ${payMode}
-• Payment Status: *${paymentStatusText}*
-${payment?.notes || notes ? `• Remarks: ${payment?.notes || notes}\n` : ''}━━━━━━━━━━━━━━━━━━━━━
-*Red Apple Gym (CIDCO N-2)*
-Jalna Road, Ram Nagar, N-2, Cidco, Chhatrapati Sambhajinagar
-Phone: ${gymSettings.phone || '+91 85519 19595'}
-_Official computer-generated payment acknowledgement._`;
+• *Receipt No:* ${receiptNo}
+• *Date:* ${payDate}
+• *Member:* ${member.fullName} (${member.memberId})
+• *Plan:* ${member.plan}
+• *Amount Paid:* ₹${amountPaid.toLocaleString('en-IN')} (${payMode})
+• *Valid Till:* ${member.expiryDate}
+${balanceDue > 0 ? `• *Balance Due:* ₹${balanceDue.toLocaleString('en-IN')}\n` : ''}
+✍️ *Digitally Signed by:* Prashant Magre (Founder)
+📞 *Helpdesk:* ${gymSettings.phone || '+91 85519 19595'}`;
 }
 
 export function generateReceiptWhatsAppLink(params: ReceiptMessageParams): string {

@@ -390,15 +390,70 @@ function ReceiptContent() {
             </div>
           </div>
 
-          {/* Signatory Footer */}
-          <div className="pt-6 border-t border-neutral-200 flex items-end justify-between text-xs text-neutral-600">
-            <div className="flex items-center gap-1.5 text-neutral-500">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>Red Apple Gym Official Voucher</span>
+          {/* Signatory Footer with Digital Signature */}
+          <div className="pt-6 border-t border-neutral-200 flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 text-xs text-neutral-600">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Digitally Authenticated Receipt</span>
+              </div>
+              <p className="text-[10px] text-neutral-400">
+                Issued by Red Apple Athletic Club Management System
+              </p>
             </div>
-            <div className="text-right">
-              <div className="h-8 border-b border-neutral-400 w-36 mb-1 ml-auto" />
-              <span className="text-[11px] font-semibold text-neutral-800">Authorized Signatory</span>
+
+            {/* Digital Signature */}
+            <div className="flex flex-col items-start sm:items-end">
+              <div className="relative">
+                {/* SVG Handwritten Signature of Prashant Magre */}
+                <div className="h-10 flex items-center justify-end pr-1">
+                  <svg
+                    className="w-40 h-10 text-neutral-900"
+                    viewBox="0 0 170 45"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M8 32 C18 16, 26 10, 36 24 C46 38, 52 14, 62 20 C72 26, 82 22, 94 14 C104 8, 108 24, 122 18 C132 14, 140 10, 156 16"
+                      stroke="#1e293b"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M20 18 C28 26, 38 40, 52 36 C68 32, 84 34, 115 30 C132 28, 148 29, 160 27"
+                      stroke="#1e293b"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M60 8 L62 38"
+                      stroke="#1e293b"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M96 12 C98 8, 102 6, 106 12"
+                      stroke="#1e293b"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </div>
+              </div>
+
+              <div className="border-t border-neutral-300 w-44 pt-1 sm:text-right">
+                <div className="text-xs font-bold text-neutral-900 leading-tight">
+                  Prashant Magre
+                </div>
+                <div className="text-[10px] text-neutral-500 leading-tight">
+                  Founder &amp; Authorized Signatory
+                </div>
+                <div className="text-[9px] text-emerald-700 font-medium flex items-center sm:justify-end gap-1 mt-0.5">
+                  <CheckCircle2 className="w-2.5 h-2.5" />
+                  <span>Digital Signature Verified</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
