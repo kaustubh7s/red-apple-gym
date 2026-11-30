@@ -37,44 +37,31 @@ export function generateReceiptWhatsAppText(params: ReceiptMessageParams): strin
   const payMode = payment?.paymentMode || 'UPI';
   const payDate = payment?.paymentDate || new Date().toISOString().split('T')[0];
   const balanceDue = member.dueAmount || 0;
-  const receiptLink = generatePublicReceiptUrl({
-    receiptNumber: receiptNo,
-    memberId: member.memberId,
-    origin,
-  });
-  const passBase = origin || (typeof window !== 'undefined' ? window.location.origin : 'https://redapplefitness.netlify.app');
-  const passLink = `${passBase}/pass/${member.memberId}`;
 
   const paymentStatusText =
     balanceDue === 0
-      ? '✅ Paid in Full (No balance)'
-      : `⚠️ Part Payment (Balance Due: ₹${balanceDue.toLocaleString('en-IN')})`;
+      ? 'Paid in Full'
+      : `Part Payment (Balance Due: ₹${balanceDue.toLocaleString('en-IN')})`;
 
-  return `*🧾 RED APPLE GYM & FITNESS CENTER*
-*OFFICIAL PAYMENT RECEIPT*
+  return `*RED APPLE GYM & FITNESS CENTER*
+*PAYMENT RECEIPT*
 ━━━━━━━━━━━━━━━━━━━━━
 *Receipt No:* ${receiptNo}
 *Date:* ${payDate}
-*Member:* ${member.fullName} (${member.memberId})
-*Package:* ${member.plan} Plan
-*Valid Till:* ${member.expiryDate}
+*Athlete:* ${member.fullName} (${member.memberId})
+*Membership Plan:* ${member.plan}
+*Validity Period:* ${member.joinDate} to ${member.expiryDate}
 
-*💰 PAYMENT BREAKDOWN:*
-• Amount Received: *₹${amountPaid.toLocaleString('en-IN')}*
-• Payment Mode: *${payMode}*
-• Total Plan Fee: ₹${member.totalFee.toLocaleString('en-IN')}
-• Payment Status: ${paymentStatusText}
+*PAYMENT SUMMARY:*
+• Package Fee: ₹${member.totalFee.toLocaleString('en-IN')}
+• Amount Paid: *₹${amountPaid.toLocaleString('en-IN')}*
+• Payment Mode: ${payMode}
+• Payment Status: *${paymentStatusText}*
 ${payment?.notes || notes ? `• Remarks: ${payment?.notes || notes}\n` : ''}━━━━━━━━━━━━━━━━━━━━━
-📄 *View Digital Receipt:*
-${receiptLink}
-
-📱 *Digital Member Pass:*
-${passLink}
-
-*Red Apple Athletic Club (CIDCO N-2)*
-📍 Cidco N-2, Chhatrapati Sambhajinagar
-📞 Front Desk: ${gymSettings.phone || '+91 85519 19595'}
-_Thank you for your payment! Keep pushing your limits! 💪🏋️_`;
+*Red Apple Gym (CIDCO N-2)*
+Jalna Road, Ram Nagar, N-2, Cidco, Chhatrapati Sambhajinagar
+Phone: ${gymSettings.phone || '+91 85519 19595'}
+_Official computer-generated payment acknowledgement._`;
 }
 
 export function generateReceiptWhatsAppLink(params: ReceiptMessageParams): string {

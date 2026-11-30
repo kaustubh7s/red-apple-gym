@@ -6,19 +6,14 @@ import { useApp } from '@/lib/store';
 import {
   X,
   Printer,
-  Download,
-  Dumbbell,
-  ShieldCheck,
-  CheckCircle2,
   MessageCircle,
   Copy,
-  ExternalLink,
-  Check
+  Check,
+  ShieldCheck
 } from 'lucide-react';
 import {
   generateReceiptWhatsAppText,
-  generateReceiptWhatsAppLink,
-  generatePublicReceiptUrl
+  generateReceiptWhatsAppLink
 } from '@/lib/receiptUtils';
 
 interface InvoiceModalProps {
@@ -33,10 +28,11 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ member, payment, onC
   const [waSent, setWaSent] = useState(false);
 
   const receiptNo = payment?.receiptNumber || `RCP-2026-${member.memberId.replace(/\D/g, '')}`;
-  const amountPaid = payment?.amount || member.amountPaid || member.totalFee;
-  const baseAmount = Math.round(amountPaid / 1.18);
-  const gstAmount = amountPaid - baseAmount;
-  const date = payment?.paymentDate || member.joinDate;
+  const amountPaid = payment?.amount ?? member.amountPaid ?? member.totalFee ?? 0;
+  const totalFee = member.totalFee || amountPaid;
+  const dueAmount = member.dueAmount || 0;
+  const paymentDate = payment?.paymentDate || member.joinDate || new Date().toISOString().split('T')[0];
+  const paymentMode = payment?.paymentMode || 'UPI';
 
   const handlePrint = () => {
     window.print();
@@ -73,113 +69,125 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ member, payment, onC
     }
   };
 
-  const publicReceiptUrl = generatePublicReceiptUrl({
-    receiptNumber: receiptNo,
-    memberId: member.memberId,
-  });
-
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white border border-black/10 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-6 relative animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
-        {/* Top Header */}
-        <div className="flex items-center justify-between border-b border-black/10 pb-4">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+      <div className="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl space-y-4 relative animate-in zoom-in-95 duration-200 max-h-[92vh] overflow-y-auto text-[#1A1A1A]">
+        {/* Top Controls Bar (Hidden during printing) */}
+        <div className="flex items-center justify-between border-b border-neutral-200 pb-3 print:hidden">
           <div className="flex items-center gap-2">
-            <h3 className="text-lg font-bold text-[#1A1A1A] font-['Space_Grotesk']">
-              Official Tax Invoice & Payment Receipt
+            <h3 className="text-base font-bold text-[#1A1A1A]">
+              Official Payment Receipt
             </h3>
+            <span className="text-xs font-mono px-2 py-0.5 rounded bg-neutral-100 text-neutral-600 font-semibold">
+              {receiptNo}
+            </span>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#F8F6F4] hover:bg-[#EFECE8] flex items-center justify-center text-[#71717A] hover:text-[#1A1A1A] transition-colors"
+            className="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center text-neutral-600 hover:text-black transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Printable Invoice Document */}
-        <div className="printable-area bg-[#FAF8F5] border border-black/10 rounded-2xl p-6 sm:p-8 text-[#2D2D2D] space-y-6 font-sans">
-          {/* Header Row */}
-          <div className="flex items-start justify-between border-b border-black/10 pb-6">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <Dumbbell className="w-5 h-5 text-[#C41E3A] -rotate-45" />
-                <span className="font-extrabold text-lg text-[#1A1A1A] font-['Space_Grotesk']">
-                  REDAPPLE LUXURY ATHLETICS
-                </span>
+        {/* PRINTABLE RECEIPT VOUCHER */}
+        <div className="printable-area bg-white border border-neutral-300 rounded-xl p-5 sm:p-7 space-y-5 font-sans print:border-none print:p-0 print:m-0">
+          {/* Header */}
+          <div className="flex items-start justify-between border-b-2 border-neutral-800 pb-4 gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-black p-1 shrink-0">
+                  <img src="/images/logo.png" alt="Logo" className="w-full h-full object-contain" />
+                </div>
+                <div>
+                  <h1 className="text-lg font-bold tracking-tight text-[#1A1A1A] uppercase">
+                    RED APPLE GYM &amp; FITNESS CENTER
+                  </h1>
+                  <p className="text-[10px] font-semibold text-neutral-500 uppercase tracking-wider">
+                    CIDCO N-2 • CHHATRAPATI SAMBHAJINAGAR
+                  </p>
+                </div>
               </div>
-              <div className="text-xs text-[#71717A] max-w-xs leading-relaxed">
-                {gymSettings.address}
+              <p className="text-xs text-neutral-600 leading-relaxed pt-0.5 max-w-sm">
+                Jalna Road, Ram Nagar, N-2, Cidco, Chhatrapati Sambhajinagar - 431006
                 <br />
-                GSTIN: <strong className="text-[#1A1A1A] font-mono">{gymSettings.gstNumber}</strong>
-                <br />
-                Phone: {gymSettings.phone} | Email: {gymSettings.email}
-              </div>
+                Phone: {gymSettings.phone || '+91 85519 19595'} | Email: {gymSettings.email || 'redapplegym.cidco@gmail.com'}
+              </p>
             </div>
 
-            <div className="text-right">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#C41E3A]">
-                TAX INVOICE
+            <div className="text-right shrink-0">
+              <div className="text-xs font-bold uppercase tracking-wider text-neutral-900 border border-neutral-800 px-2.5 py-1 rounded bg-neutral-50 inline-block mb-1.5">
+                PAYMENT RECEIPT
               </div>
-              <div className="text-base font-extrabold text-[#1A1A1A] font-mono mt-0.5">
+              <div className="font-mono text-sm font-bold text-neutral-900">
                 {receiptNo}
               </div>
-              <div className="text-xs text-[#71717A] mt-1">
-                Date: <strong className="text-[#1A1A1A]">{date}</strong>
+              <div className="text-xs text-neutral-600 mt-0.5">
+                Date: <strong className="text-neutral-900">{paymentDate}</strong>
               </div>
-              <div className="text-xs text-[#71717A]">
-                Payment Mode: <strong className="text-[#00C853]">{payment?.paymentMode || 'UPI'}</strong>
+              <div className="text-xs text-neutral-600">
+                Mode: <strong className="text-neutral-900">{paymentMode}</strong>
               </div>
             </div>
           </div>
 
-          {/* Bill To */}
-          <div className="grid grid-cols-2 gap-4 text-xs bg-white p-4 rounded-xl border border-black/5 shadow-2xs">
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#71717A] block mb-1">
-                Billed To Athlete:
+          {/* Member & Plan Details Box */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 bg-neutral-50 rounded-lg border border-neutral-200 text-xs">
+            <div className="space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 block">
+                Received From (Athlete):
               </span>
-              <div className="font-extrabold text-sm text-[#1A1A1A] font-['Space_Grotesk']">
+              <div className="font-bold text-sm text-neutral-900">
                 {member.fullName}
               </div>
-              <div className="text-[#71717A]">Member ID: {member.memberId}</div>
-              <div className="text-[#71717A]">Mobile: {member.mobile}</div>
-              <div className="text-[#71717A]">Email: {member.email}</div>
+              <div className="text-neutral-600 font-mono">
+                Member ID: <strong className="text-neutral-900">{member.memberId}</strong>
+              </div>
+              <div className="text-neutral-600">
+                Mobile: {member.mobile || member.whatsapp || 'N/A'}
+              </div>
             </div>
 
-            <div className="text-right">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#71717A] block mb-1">
+            <div className="sm:text-right space-y-1 border-t sm:border-t-0 pt-2 sm:pt-0 border-neutral-200">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 block">
                 Membership Details:
               </span>
-              <div className="font-bold text-[#1A1A1A] text-xs">Tier: {member.plan} Plan</div>
-              <div className="text-[#71717A]">Duration: {member.joinDate} to {member.expiryDate} ({member.remainingDaysText})</div>
-              <div className="text-[#00C853] font-bold mt-1">Status: {member.paymentStatus}</div>
+              <div className="font-bold text-sm text-neutral-900">
+                {member.plan} Plan ({member.category || 'Gym Only'})
+              </div>
+              <div className="text-neutral-600">
+                Validity: <strong>{member.joinDate}</strong> to <strong>{member.expiryDate}</strong>
+              </div>
+              <div className="text-neutral-600">
+                Remaining: {member.remainingDaysText || `${member.remainingDays} days`}
+              </div>
             </div>
           </div>
 
-          {/* Line Items - Desktop Table */}
-          <div className="hidden sm:block border border-black/10 rounded-xl overflow-hidden text-xs bg-white">
+          {/* Items Table */}
+          <div className="border border-neutral-200 rounded-lg overflow-hidden text-xs">
             <table className="w-full text-left">
-              <thead className="bg-[#F0EDE8] text-[#71717A] uppercase text-[10px] font-bold border-b border-black/10">
+              <thead className="bg-neutral-100 text-neutral-700 uppercase text-[10px] font-bold border-b border-neutral-200">
                 <tr>
-                  <th className="p-3">Description</th>
-                  <th className="p-3 text-center">HSN/SAC</th>
-                  <th className="p-3 text-right">Taxable Value</th>
-                  <th className="p-3 text-right">GST (18%)</th>
-                  <th className="p-3 text-right">Total (INR)</th>
+                  <th className="p-2.5 w-12 text-center">Sr.</th>
+                  <th className="p-2.5">Description</th>
+                  <th className="p-2.5 text-center">Validity Period</th>
+                  <th className="p-2.5 text-right">Amount</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-black/5">
+              <tbody className="divide-y divide-neutral-200">
                 <tr>
-                  <td className="p-3">
-                    <div className="font-bold text-[#1A1A1A]">{member.plan} Elite Club Membership Package</div>
-                    <div className="text-[11px] text-[#71717A]">
-                      Full Facility Access, Biometric Induction, General Trainer Floor Support
+                  <td className="p-2.5 text-center font-mono text-neutral-500">1</td>
+                  <td className="p-2.5">
+                    <div className="font-bold text-neutral-900">{member.plan} Gym Membership Fee</div>
+                    <div className="text-[11px] text-neutral-500">
+                      Standard fitness center access, orientation &amp; floor support
                     </div>
                   </td>
-                  <td className="p-3 text-center text-[#71717A] font-mono">999723</td>
-                  <td className="p-3 text-right font-mono text-[#4A4A4A]">₹{baseAmount.toLocaleString('en-IN')}</td>
-                  <td className="p-3 text-right font-mono text-[#4A4A4A]">₹{gstAmount.toLocaleString('en-IN')}</td>
-                  <td className="p-3 text-right font-extrabold text-[#1A1A1A] font-mono">
+                  <td className="p-2.5 text-center font-mono text-neutral-700">
+                    {member.joinDate} to {member.expiryDate}
+                  </td>
+                  <td className="p-2.5 text-right font-mono font-bold text-neutral-900">
                     ₹{amountPaid.toLocaleString('en-IN')}
                   </td>
                 </tr>
@@ -187,82 +195,67 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ member, payment, onC
             </table>
           </div>
 
-          {/* Line Items - Mobile Stacked Card */}
-          <div className="sm:hidden border border-black/10 rounded-xl p-3.5 space-y-2.5 text-xs bg-white">
-            <div>
-              <div className="font-bold text-[#1A1A1A]">{member.plan} Membership Package</div>
-              <div className="text-[10px] text-[#71717A]">Full Access, Trainer Induction</div>
+          {/* Summary / Totals */}
+          <div className="flex flex-col sm:flex-row justify-between items-start gap-4 pt-1">
+            <div className="text-xs text-neutral-500 space-y-1 max-w-sm">
+              <p>• This is a computer-generated official gym receipt.</p>
+              <p>• Membership fees once paid are non-refundable and non-transferable.</p>
+              {payment?.notes && (
+                <p className="text-neutral-700 font-medium pt-1">
+                  <strong>Remarks:</strong> {payment.notes}
+                </p>
+              )}
             </div>
-            <div className="space-y-1.5 pt-2 border-t border-black/10">
-              <div className="flex justify-between text-[#71717A]">
-                <span>Taxable Value:</span>
-                <span className="font-mono text-[#1A1A1A]">₹{baseAmount.toLocaleString('en-IN')}</span>
+
+            <div className="w-full sm:w-60 bg-neutral-50 p-3 rounded-lg border border-neutral-200 text-xs space-y-1.5 text-right">
+              <div className="flex justify-between text-neutral-600">
+                <span>Total Package Fee:</span>
+                <span className="font-mono text-neutral-900">₹{totalFee.toLocaleString('en-IN')}</span>
               </div>
-              <div className="flex justify-between text-[#71717A]">
-                <span>GST (18%):</span>
-                <span className="font-mono text-[#1A1A1A]">₹{gstAmount.toLocaleString('en-IN')}</span>
+              <div className="flex justify-between text-neutral-600">
+                <span>Payment Mode:</span>
+                <span className="font-semibold text-neutral-900">{paymentMode}</span>
               </div>
-              <div className="flex justify-between font-bold pt-1 border-t border-black/5">
-                <span className="text-[#1A1A1A]">Total Amount:</span>
-                <span className="font-mono text-[#00C853] text-sm">₹{amountPaid.toLocaleString('en-IN')}</span>
+              <div className="flex justify-between text-sm font-bold text-neutral-900 border-t border-neutral-300 pt-1.5 font-mono">
+                <span>Amount Paid:</span>
+                <span className="text-[#C41E3A]">₹{amountPaid.toLocaleString('en-IN')}</span>
+              </div>
+              <div className="flex justify-between text-xs font-semibold pt-1 border-t border-neutral-200">
+                <span className="text-neutral-600">Balance Due:</span>
+                <span className={dueAmount > 0 ? 'text-[#C41E3A] font-bold' : 'text-emerald-700 font-bold'}>
+                  {dueAmount > 0 ? `₹${dueAmount.toLocaleString('en-IN')}` : '₹0 (Paid in Full)'}
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Summary Breakdown */}
-          <div className="flex flex-col sm:flex-row justify-between items-start gap-4 pt-2">
-            <div className="text-[11px] text-[#71717A] max-w-xs space-y-1">
-              <p>• Computer generated digital tax invoice.</p>
-              <p>• Membership fees are strictly non-refundable.</p>
+          {/* Signatory Footer */}
+          <div className="pt-6 border-t border-neutral-200 flex items-end justify-between text-xs text-neutral-600">
+            <div className="flex items-center gap-1.5 text-neutral-500">
+              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              <span>Red Apple Gym Official Voucher</span>
             </div>
-
-            <div className="w-full sm:w-60 space-y-1.5 text-xs text-right">
-              <div className="flex justify-between text-[#71717A]">
-                <span>Subtotal:</span>
-                <span className="font-mono text-[#1A1A1A]">₹{baseAmount.toLocaleString('en-IN')}</span>
-              </div>
-              <div className="flex justify-between text-[#71717A]">
-                <span>CGST (9%):</span>
-                <span className="font-mono text-[#1A1A1A]">₹{Math.round(gstAmount / 2).toLocaleString('en-IN')}</span>
-              </div>
-              <div className="flex justify-between text-[#71717A]">
-                <span>SGST (9%):</span>
-                <span className="font-mono text-[#1A1A1A]">₹{Math.round(gstAmount / 2).toLocaleString('en-IN')}</span>
-              </div>
-              <div className="flex justify-between text-base font-extrabold text-[#1A1A1A] border-t border-black/10 pt-2 font-mono">
-                <span>Grand Total:</span>
-                <span className="text-[#C41E3A]">₹{amountPaid.toLocaleString('en-IN')}</span>
-              </div>
+            <div className="text-right">
+              <div className="h-8 border-b border-neutral-400 w-36 mb-1 ml-auto" />
+              <span className="text-[11px] font-semibold text-neutral-800">Authorized Signatory</span>
             </div>
           </div>
         </div>
 
-        {/* Modal Buttons & Dispatch Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-black/10">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleCopyReceipt}
-              className="px-3.5 py-2 rounded-xl bg-[#F8F6F4] hover:bg-[#EFECE8] border border-black/10 text-xs font-semibold text-[#1A1A1A] flex items-center gap-1.5 transition-colors"
-            >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-[#71717A]" />}
-              <span>{copied ? 'Copied Receipt!' : 'Copy Text'}</span>
-            </button>
-
-            <a
-              href={publicReceiptUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-3.5 py-2 rounded-xl bg-[#F8F6F4] hover:bg-[#EFECE8] border border-black/10 text-xs font-semibold text-[#1A1A1A] flex items-center gap-1.5 transition-colors"
-            >
-              <ExternalLink className="w-3.5 h-3.5 text-[#71717A]" />
-              <span className="hidden sm:inline">Web Receipt</span>
-            </a>
-          </div>
+        {/* Modal Buttons (Hidden when printing) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 print:hidden border-t border-neutral-200">
+          <button
+            onClick={handleCopyReceipt}
+            className="px-3 py-2 rounded-lg bg-neutral-100 hover:bg-neutral-200 border border-neutral-200 text-xs font-semibold text-neutral-700 flex items-center gap-1.5 transition-colors"
+          >
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-neutral-500" />}
+            <span>{copied ? 'Copied Text' : 'Copy Text'}</span>
+          </button>
 
           <div className="flex items-center gap-2">
             <button
               onClick={handlePrint}
-              className="px-4 py-2 rounded-xl bg-[#F8F6F4] hover:bg-[#EFECE8] border border-black/10 text-[#1A1A1A] font-bold text-xs flex items-center gap-1.5 transition-colors"
+              className="px-4 py-2 rounded-lg bg-neutral-100 hover:bg-neutral-200 border border-neutral-300 text-neutral-800 font-bold text-xs flex items-center gap-1.5 transition-colors"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print / PDF</span>
@@ -270,10 +263,17 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ member, payment, onC
 
             <button
               onClick={handleSendWhatsApp}
-              className="px-5 py-2 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-black font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm transition-all cursor-pointer active:scale-98"
+              className="px-4 py-2 rounded-lg bg-[#25D366] hover:bg-[#20ba59] text-black font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-all"
             >
               <MessageCircle className="w-4 h-4 fill-black" />
               <span>{waSent ? 'Sent on WhatsApp' : 'Send via WhatsApp'}</span>
+            </button>
+
+            <button
+              onClick={onClose}
+              className="px-4 py-2 rounded-lg bg-neutral-800 hover:bg-black text-white text-xs font-bold transition-colors"
+            >
+              Close
             </button>
           </div>
         </div>

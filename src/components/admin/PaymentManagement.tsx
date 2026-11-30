@@ -126,7 +126,7 @@ export const PaymentManagement: React.FC = () => {
           Payment Tracking & Dues Collection Dashboard
         </h2>
         <p className="text-xs text-[#666666] mt-0.5">
-          Track membership fees, overdue debt recovery, partial installment logs, and official GST tax receipts.
+          Track membership fees, overdue debt recovery, partial installment logs, and official payment receipts.
         </p>
       </div>
 
@@ -394,10 +394,10 @@ export const PaymentManagement: React.FC = () => {
           <div className="flex items-center justify-between border-b border-black/10 pb-4">
             <div>
               <h3 className="text-base font-bold text-[#1A1A1A] font-serif">
-                Complete Payment History & Tax Records
+                Complete Payment History &amp; Receipts
               </h3>
               <p className="text-xs text-[#666666]">
-                GST receipts with UPI, Card, Net Banking and Cash audit trails.
+                Official gym receipts with UPI, Card, Net Banking and Cash audit trails.
               </p>
             </div>
           </div>
@@ -411,10 +411,9 @@ export const PaymentManagement: React.FC = () => {
                   <th className="p-3">Athlete</th>
                   <th className="p-3">Plan</th>
                   <th className="p-3">Amount Received</th>
-                  <th className="p-3">GST Tax (18%)</th>
                   <th className="p-3">Payment Mode</th>
                   <th className="p-3">Transaction Date</th>
-                  <th className="p-3 text-right">Invoice</th>
+                  <th className="p-3 text-right">Receipt</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-black/5">
@@ -428,7 +427,6 @@ export const PaymentManagement: React.FC = () => {
                       <td className="p-3 font-mono font-bold text-emerald-700">
                         ₹{p.amount.toLocaleString('en-IN')}
                       </td>
-                      <td className="p-3 font-mono text-[#71717A]">₹{p.taxAmount.toLocaleString('en-IN')}</td>
                       <td className="p-3">
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-black/5 text-[#4A4A4A] uppercase">
                           {p.paymentMode}

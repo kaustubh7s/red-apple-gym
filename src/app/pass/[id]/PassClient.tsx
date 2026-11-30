@@ -1075,22 +1075,12 @@ export default function PassClient({ id = '' }: PassClientProps) {
               </span>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <Link
-                href={`/receipt?id=${member.memberId}`}
-                className="py-1.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/20 text-neutral-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
-              >
-                <FileText className="w-3.5 h-3.5 text-[#E5B85C]" />
-                <span>Receipt</span>
-              </Link>
-
-              <a
-                href={`tel:${(gymSettings.phone || '8551919595').replace(/\s+/g, '')}`}
-                className="py-1.5 px-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/20 text-neutral-200 hover:text-white text-xs font-bold transition-colors"
-              >
-                Call Front Desk
-              </a>
-            </div>
+            <a
+              href={`tel:${(gymSettings.phone || '8551919595').replace(/\s+/g, '')}`}
+              className="py-1.5 px-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/20 text-neutral-200 hover:text-white text-xs font-bold transition-colors shrink-0"
+            >
+              Call Front Desk
+            </a>
           </div>
         </footer>
       </div>

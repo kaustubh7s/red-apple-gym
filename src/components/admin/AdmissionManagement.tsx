@@ -222,11 +222,10 @@ export const AdmissionManagement: React.FC = () => {
         });
       }
 
-      // 2. Send WhatsApp activation message with self-contained, shareable pass URL & payment receipt
+      // 2. Send WhatsApp activation message with self-contained, shareable pass URL
       const passUrl = generateShareablePassUrl(newMem, baseUrl);
-      const receiptUrl = `${baseUrl}/receipt?id=${newMem.memberId}`;
       const discountNote = referralDiscount > 0 ? `\n🎁 Referral Discount Applied: ₹${referralDiscount.toLocaleString('en-IN')} OFF` : '';
-      const msg = `Hello ${newMem.fullName}! 🎉 Your Red Apple Gym and Fitness Center membership has been APPROVED & ACTIVATED.\n\nMember ID: ${newMem.memberId}\nPlan: ${newMem.plan} Pass (${convertCategory}) (Total: ₹${newMem.totalFee.toLocaleString('en-IN')})${discountNote}\n🧾 Fee Received: ₹${amountPaid.toLocaleString('en-IN')} via ${paymentMode}${dueAmount > 0 ? ` (Balance Due: ₹${dueAmount.toLocaleString('en-IN')})` : ' (Paid in Full)'}\nExpiry Date: ${newMem.expiryDate} (${newMem.remainingDaysText})\nCoach: ${trainer.fullName}\n\n📄 Official Payment Receipt:\n${receiptUrl}\n\n📱 Digital Member Pass:\n${passUrl}`;
+      const msg = `Hello ${newMem.fullName}! 🎉 Your Red Apple Gym and Fitness Center membership has been APPROVED & ACTIVATED.\n\nMember ID: ${newMem.memberId}\nPlan: ${newMem.plan} Pass (${convertCategory}) (Total: ₹${newMem.totalFee.toLocaleString('en-IN')})${discountNote}\n🧾 Fee Received: ₹${amountPaid.toLocaleString('en-IN')} via ${paymentMode}${dueAmount > 0 ? ` (Balance Due: ₹${dueAmount.toLocaleString('en-IN')})` : ' (Paid in Full)'}\nExpiry Date: ${newMem.expiryDate} (${newMem.remainingDaysText})\nCoach: ${trainer.fullName}\n\n📱 Digital Member Pass:\n${passUrl}`;
       sendWhatsAppMessage(newMem.fullName, newMem.whatsapp, 'welcome_kit', msg);
 
       alert(`Success! ${leadToConvert.fullName} has been activated as Member ID ${newMem.memberId}! Digital pass URL created.`);
