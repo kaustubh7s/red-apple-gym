@@ -418,11 +418,58 @@ export const PaymentManagement: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-black/5">
                 {payments.map((p) => {
-                  const mem = members.find((m) => m.id === p.memberId);
+                  const mem = members.find((m) =>
+                    (m.id && p.memberId && m.id.toLowerCase() === p.memberId.toLowerCase()) ||
+                    (m.memberId && p.memberId && m.memberId.toLowerCase() === p.memberId.toLowerCase()) ||
+                    (m.fullName && p.memberName && m.fullName.toLowerCase() === p.memberName.toLowerCase()) ||
+                    (p.memberId && m.memberId && p.memberId.replace(/\D/g, '') === m.memberId.replace(/\D/g, ''))
+                  );
+
+                  const athleteName =
+                    (mem && mem.fullName && !mem.fullName.startsWith('Gym Athlete'))
+                      ? mem.fullName
+                      : (p.memberName && !p.memberName.startsWith('Gym Athlete'))
+                      ? p.memberName.replace(/\s*\(RED-[^)]+\)/i, '').trim()
+                      : (mem?.fullName?.replace(/\s*\(RED-[^)]+\)/i, '').trim() ||
+                         p.memberName?.replace(/^Gym Athlete\s*\(/i, '').replace(/\)$/, '').trim() ||
+                         'Member Athlete');
+
+                  const athleteId = mem?.memberId || (p.memberId?.startsWith('RED-') ? p.memberId : p.memberName.match(/RED-\d+/i)?.[0]) || p.memberId;
+
+                  const activeMember: Member = mem || {
+                    id: p.memberId,
+                    memberId: athleteId || p.memberId,
+                    fullName: athleteName,
+                    photo: '',
+                    mobile: gymSettings.phone || '',
+                    whatsapp: gymSettings.whatsapp || '',
+                    email: '',
+                    gender: 'Male',
+                    age: 25,
+                    plan: p.plan,
+                    category: 'Gym Only',
+                    joinDate: p.paymentDate,
+                    expiryDate: p.paymentDate,
+                    status: 'Active',
+                    remainingDays: 30,
+                    remainingDaysText: 'Active',
+                    attendancePercentage: 100,
+                    totalFee: p.amount,
+                    amountPaid: p.amount,
+                    dueAmount: 0,
+                    dueDate: p.paymentDate,
+                    paymentStatus: 'Paid'
+                  };
+
                   return (
                     <tr key={p.id} className="hover:bg-black/[0.02]">
                       <td className="p-3 font-mono font-bold text-[#4A4A4A]">{p.receiptNumber}</td>
-                      <td className="p-3 font-bold text-[#1A1A1A]">{p.memberName}</td>
+                      <td className="p-3">
+                        <div className="font-bold text-[#1A1A1A]">{athleteName}</div>
+                        {athleteId && (
+                          <div className="text-[10px] text-neutral-400 font-mono">{athleteId}</div>
+                        )}
+                      </td>
                       <td className="p-3 text-[#4A4A4A]">{p.plan}</td>
                       <td className="p-3 font-mono font-bold text-emerald-700">
                         ₹{p.amount.toLocaleString('en-IN')}
@@ -434,41 +481,39 @@ export const PaymentManagement: React.FC = () => {
                       </td>
                       <td className="p-3 font-mono text-[#4A4A4A]">{p.paymentDate}</td>
                       <td className="p-3 text-right">
-                        {mem && (
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              onClick={() => {
-                                const waUrl = generateReceiptWhatsAppLink({
-                                  member: mem,
-                                  payment: p,
-                                  gymSettings,
-                                });
-                                sendWhatsAppMessage(
-                                  mem.fullName,
-                                  mem.whatsapp || mem.mobile,
-                                  'payment_receipt',
-                                  generateReceiptWhatsAppText({ member: mem, payment: p, gymSettings })
-                                );
-                                if (typeof window !== 'undefined') {
-                                  window.open(waUrl, '_blank');
-                                }
-                              }}
-                              title="Send WhatsApp Receipt"
-                              className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-semibold flex items-center gap-1 transition-colors"
-                            >
-                              <MessageCircle className="w-3.5 h-3.5 text-emerald-600 fill-emerald-600/20" />
-                              <span className="hidden sm:inline">Send Receipt</span>
-                            </button>
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => {
+                              const waUrl = generateReceiptWhatsAppLink({
+                                member: activeMember,
+                                payment: p,
+                                gymSettings,
+                              });
+                              sendWhatsAppMessage(
+                                activeMember.fullName,
+                                activeMember.whatsapp || activeMember.mobile,
+                                'payment_receipt',
+                                generateReceiptWhatsAppText({ member: activeMember, payment: p, gymSettings })
+                              );
+                              if (typeof window !== 'undefined') {
+                                window.open(waUrl, '_blank');
+                              }
+                            }}
+                            title="Send WhatsApp Receipt"
+                            className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-semibold flex items-center gap-1 transition-colors"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5 text-emerald-600 fill-emerald-600/20" />
+                            <span className="hidden sm:inline">Send Receipt</span>
+                          </button>
 
-                            <button
-                              onClick={() => setSelectedInvoice({ member: mem, payment: p })}
-                              className="px-3 py-1.5 rounded-lg bg-[#F8F6F4] hover:bg-neutral-200 text-[#1A1A1A] border border-black/10 text-xs font-bold flex items-center gap-1.5"
-                            >
-                              <FileText className="w-3.5 h-3.5 text-[#C41E3A]" />
-                              <span>View</span>
-                            </button>
-                          </div>
-                        )}
+                          <button
+                            onClick={() => setSelectedInvoice({ member: activeMember, payment: p })}
+                            className="px-3 py-1.5 rounded-lg bg-[#F8F6F4] hover:bg-neutral-200 text-[#1A1A1A] border border-black/10 text-xs font-bold flex items-center gap-1.5"
+                          >
+                            <FileText className="w-3.5 h-3.5 text-[#C41E3A]" />
+                            <span>View</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -480,13 +525,57 @@ export const PaymentManagement: React.FC = () => {
           {/* Mobile Card View for Payment History */}
           <div className="md:hidden divide-y divide-black/5 -mx-2">
             {payments.map((p) => {
-              const mem = members.find((m) => m.id === p.memberId);
+              const mem = members.find((m) =>
+                (m.id && p.memberId && m.id.toLowerCase() === p.memberId.toLowerCase()) ||
+                (m.memberId && p.memberId && m.memberId.toLowerCase() === p.memberId.toLowerCase()) ||
+                (m.fullName && p.memberName && m.fullName.toLowerCase() === p.memberName.toLowerCase()) ||
+                (p.memberId && m.memberId && p.memberId.replace(/\D/g, '') === m.memberId.replace(/\D/g, ''))
+              );
+
+              const athleteName =
+                (mem && mem.fullName && !mem.fullName.startsWith('Gym Athlete'))
+                  ? mem.fullName
+                  : (p.memberName && !p.memberName.startsWith('Gym Athlete'))
+                  ? p.memberName.replace(/\s*\(RED-[^)]+\)/i, '').trim()
+                  : (mem?.fullName?.replace(/\s*\(RED-[^)]+\)/i, '').trim() ||
+                     p.memberName?.replace(/^Gym Athlete\s*\(/i, '').replace(/\)$/, '').trim() ||
+                     'Member Athlete');
+
+              const athleteId = mem?.memberId || (p.memberId?.startsWith('RED-') ? p.memberId : p.memberName.match(/RED-\d+/i)?.[0]) || p.memberId;
+
+              const activeMember: Member = mem || {
+                id: p.memberId,
+                memberId: athleteId || p.memberId,
+                fullName: athleteName,
+                photo: '',
+                mobile: gymSettings.phone || '',
+                whatsapp: gymSettings.whatsapp || '',
+                email: '',
+                gender: 'Male',
+                age: 25,
+                plan: p.plan,
+                category: 'Gym Only',
+                joinDate: p.paymentDate,
+                expiryDate: p.paymentDate,
+                status: 'Active',
+                remainingDays: 30,
+                remainingDaysText: 'Active',
+                attendancePercentage: 100,
+                totalFee: p.amount,
+                amountPaid: p.amount,
+                dueAmount: 0,
+                dueDate: p.paymentDate,
+                paymentStatus: 'Paid'
+              };
+
               return (
                 <div key={p.id} className="p-4 space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h4 className="font-bold text-[#1A1A1A] text-sm">{p.memberName}</h4>
-                      <span className="font-mono text-[11px] text-[#71717A] block">{p.receiptNumber}</span>
+                      <h4 className="font-bold text-[#1A1A1A] text-sm">{athleteName}</h4>
+                      <span className="font-mono text-[11px] text-[#71717A] block">
+                        {p.receiptNumber} {athleteId ? `• ${athleteId}` : ''}
+                      </span>
                     </div>
                     <div className="text-right">
                       <div className="text-sm font-mono font-bold text-emerald-700">
@@ -506,40 +595,38 @@ export const PaymentManagement: React.FC = () => {
                     <span>Plan: <strong className="text-[#1A1A1A]">{p.plan}</strong></span>
                   </div>
 
-                  {mem && (
-                    <div className="flex items-center gap-2 pt-1">
-                      <button
-                        onClick={() => {
-                          const waUrl = generateReceiptWhatsAppLink({
-                            member: mem,
-                            payment: p,
-                            gymSettings,
-                          });
-                          sendWhatsAppMessage(
-                            mem.fullName,
-                            mem.whatsapp || mem.mobile,
-                            'payment_receipt',
-                            generateReceiptWhatsAppText({ member: mem, payment: p, gymSettings })
-                          );
-                          if (typeof window !== 'undefined') {
-                            window.open(waUrl, '_blank');
-                          }
-                        }}
-                        className="flex-1 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5 text-emerald-600 fill-emerald-600/20" />
-                        <span>Send WhatsApp</span>
-                      </button>
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      onClick={() => {
+                        const waUrl = generateReceiptWhatsAppLink({
+                          member: activeMember,
+                          payment: p,
+                          gymSettings,
+                        });
+                        sendWhatsAppMessage(
+                          activeMember.fullName,
+                          activeMember.whatsapp || activeMember.mobile,
+                          'payment_receipt',
+                          generateReceiptWhatsAppText({ member: activeMember, payment: p, gymSettings })
+                        );
+                        if (typeof window !== 'undefined') {
+                          window.open(waUrl, '_blank');
+                        }
+                      }}
+                      className="flex-1 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5 text-emerald-600 fill-emerald-600/20" />
+                      <span>Send WhatsApp</span>
+                    </button>
 
-                      <button
-                        onClick={() => setSelectedInvoice({ member: mem, payment: p })}
-                        className="flex-1 py-2 rounded-xl bg-[#F8F6F4] hover:bg-neutral-200 text-[#1A1A1A] border border-black/10 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
-                      >
-                        <FileText className="w-3.5 h-3.5 text-[#C41E3A]" />
-                        <span>View Receipt</span>
-                      </button>
-                    </div>
-                  )}
+                    <button
+                      onClick={() => setSelectedInvoice({ member: activeMember, payment: p })}
+                      className="flex-1 py-2 rounded-xl bg-[#F8F6F4] hover:bg-neutral-200 text-[#1A1A1A] border border-black/10 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-[#C41E3A]" />
+                      <span>View Receipt</span>
+                    </button>
+                  </div>
                 </div>
               );
             })}
