@@ -27,7 +27,6 @@ import {
   Flame,
   ChevronRight
 } from 'lucide-react';
-import { AttendanceStreakTracker } from '@/components/pass/AttendanceStreakTracker';
 
 interface PassClientProps {
   id?: string;
@@ -48,7 +47,6 @@ export default function PassClient({ id = '' }: PassClientProps) {
   const [copied, setCopied] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
-  const [showStreakModal, setShowStreakModal] = useState<boolean>(false);
   const [isStandalone, setIsStandalone] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [manualSearch, setManualSearch] = useState('');
@@ -925,15 +923,12 @@ export default function PassClient({ id = '' }: PassClientProps) {
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowStreakModal(true)}
-                className="hidden xs:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500/20 to-orange-500/20 hover:from-amber-500/30 hover:to-orange-500/30 border border-amber-500/30 text-amber-300 transition-all font-bold text-[10px] active:scale-95"
-                title="View Attendance Streak"
+              <div
+                className="hidden xs:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500/20 to-orange-500/20 border border-amber-500/30 text-amber-300 font-bold text-[10px]"
               >
                 <Flame className="w-3 h-3 fill-current text-orange-400 animate-pulse" />
                 <span>{streakStats.streakDays}d Streak</span>
-              </button>
+              </div>
 
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-900/90 border border-white/10 shadow-inner">
                 <span className="font-bold text-[10px] tracking-widest text-neutral-200 uppercase font-mono">
@@ -1081,35 +1076,20 @@ export default function PassClient({ id = '' }: PassClientProps) {
                 />
               </div>
 
-              {/* Interactive Workout Streak Option Strip */}
-              <button
-                type="button"
-                onClick={() => setShowStreakModal(true)}
-                className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-transparent hover:from-amber-500/25 hover:via-orange-500/15 border border-amber-500/30 flex items-center justify-between gap-2.5 transition-all group text-left shadow-sm active:scale-[0.99] cursor-pointer"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shrink-0 shadow-sm shadow-orange-500/30">
-                    <Flame className="w-4 h-4 fill-current text-white animate-pulse" />
+              {/* Workout Streak Strip */}
+              <div className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-amber-500/5 border border-amber-500/25 flex items-center justify-between gap-2 shadow-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shrink-0 shadow-xs shadow-orange-500/30">
+                    <Flame className="w-3.5 h-3.5 fill-current text-white animate-pulse" />
                   </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 leading-none">
-                      <span className="font-extrabold text-xs text-amber-300">
-                        {streakStats.streakDays}-Day Workout Streak
-                      </span>
-                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/30">
-                        🔥 ACTIVE
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-neutral-400 mt-1 truncate">
-                      {streakStats.streakDays} days in streak • Tap to view streak
-                    </p>
-                  </div>
+                  <span className="font-extrabold text-xs sm:text-sm text-amber-300 truncate">
+                    {streakStats.streakDays}-Day Workout Streak
+                  </span>
                 </div>
-                <div className="flex items-center gap-0.5 text-amber-300 text-[11px] font-bold shrink-0 group-hover:translate-x-0.5 transition-transform">
-                  <span className="hidden sm:inline">View Streak</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-amber-400" />
-                </div>
-              </button>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 shrink-0">
+                  🔥 ACTIVE
+                </span>
+              </div>
             </div>
 
             {/* Snug QR Attendance Code Container */}
@@ -1160,47 +1140,6 @@ export default function PassClient({ id = '' }: PassClientProps) {
             </a>
           </div>
         </footer>
-
-        {/* ATTENDANCE & STREAK MODAL */}
-        {showStreakModal && member && (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
-            <div className="relative w-full max-w-lg bg-[#141619] rounded-3xl border border-white/10 shadow-2xl overflow-hidden my-auto animate-in zoom-in-95 duration-200">
-              {/* Header */}
-              <div className="flex items-center justify-between p-4 sm:p-5 border-b border-white/10 bg-[#0B0C0E]/70">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shrink-0 shadow-md shadow-orange-500/30">
-                    <Flame className="w-5 h-5 fill-current animate-pulse" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-black text-base text-white tracking-wide truncate">
-                        Workout Streak
-                      </h3>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 shrink-0">
-                        🔥 {streakStats.streakDays} Days
-                      </span>
-                    </div>
-                    <p className="text-xs text-neutral-400 truncate">
-                      {member.fullName} • {member.memberId}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setShowStreakModal(false)}
-                  className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-neutral-400 hover:text-white transition-colors shrink-0 ml-2"
-                  aria-label="Close streak modal"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Modal Body */}
-              <div className="p-3 sm:p-4 max-h-[78vh] overflow-y-auto">
-                <AttendanceStreakTracker member={member} />
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
