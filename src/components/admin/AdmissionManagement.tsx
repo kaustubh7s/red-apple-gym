@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useApp, PLAN_PRICE_MAP, PLAN_DAYS_MAP } from '@/lib/store';
 import { AdmissionLead, MembershipPlanType, PaymentMode, MembershipCategory, Member } from '@/lib/types';
 import { PREDEFINED_PLANS } from '@/lib/data';
@@ -54,6 +54,20 @@ export const AdmissionManagement: React.FC = () => {
   const [rejectReason, setRejectReason] = useState<string>('Application details could not be verified');
   const [notifyOnReject, setNotifyOnReject] = useState<boolean>(true);
   const [statusFilter, setStatusFilter] = useState<'All' | 'Pending' | 'Converted' | 'Rejected'>('All');
+
+  // Filter out internal system synchronization payloads
+  const validLeads = useMemo<AdmissionLead[]>(() => {
+    return (leads || []).filter(
+      (l: AdmissionLead) =>
+        l &&
+        l.id !== 'CONFIG_AUTH_PASSWORDS' &&
+        l.leadId !== 'CONFIG_AUTH_PASSWORDS' &&
+        l.fullName !== 'SYSTEM_AUTH_SYNC' &&
+        (l.status as any) !== 'SYSTEM_CONFIG' &&
+        l.mobile !== '0000000000' &&
+        l.mobile !== '000000000000'
+    );
+  }, [leads]);
 
   const handleManualRefresh = async () => {
     setIsRefreshing(true);
@@ -321,7 +335,7 @@ export const AdmissionManagement: React.FC = () => {
           <div>
             <div className="flex items-center gap-2.5">
               <h3 className="text-base font-bold text-[#1A1A1A] font-serif">
-                Incoming Applicant Pipeline ({leads.length} Total)
+                Incoming Applicant Pipeline ({validLeads.length} Total)
               </h3>
               <button
                 type="button"
@@ -344,10 +358,10 @@ export const AdmissionManagement: React.FC = () => {
             {(['All', 'Pending', 'Converted', 'Rejected'] as const).map((tab) => {
               const count =
                 tab === 'All'
-                  ? leads.length
+                  ? validLeads.length
                   : tab === 'Pending'
-                  ? leads.filter((l) => l.status === 'Pending' || l.status === 'Contacted').length
-                  : leads.filter((l) => l.status === tab).length;
+                  ? validLeads.filter((l) => l.status === 'Pending' || l.status === 'Contacted').length
+                  : validLeads.filter((l) => l.status === tab).length;
 
               const label =
                 tab === 'All' ? 'All' : tab === 'Pending' ? 'Pending' : tab === 'Converted' ? 'Approved' : 'Rejected';
@@ -393,7 +407,7 @@ export const AdmissionManagement: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-black/5">
-              {leads.filter((l) => {
+              {validLeads.filter((l) => {
                 if (statusFilter === 'All') return true;
                 if (statusFilter === 'Pending') return l.status === 'Pending' || l.status === 'Contacted';
                 return l.status === statusFilter;
@@ -404,7 +418,7 @@ export const AdmissionManagement: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                leads
+                validLeads
                   .filter((l) => {
                     if (statusFilter === 'All') return true;
                     if (statusFilter === 'Pending') return l.status === 'Pending' || l.status === 'Contacted';
@@ -557,7 +571,7 @@ export const AdmissionManagement: React.FC = () => {
 
         {/* Mobile View: Clean Card View with only essential details */}
         <div className="md:hidden divide-y divide-black/5 -mx-2">
-          {leads.filter((l) => {
+          {validLeads.filter((l) => {
             if (statusFilter === 'All') return true;
             if (statusFilter === 'Pending') return l.status === 'Pending' || l.status === 'Contacted';
             return l.status === statusFilter;
@@ -566,7 +580,7 @@ export const AdmissionManagement: React.FC = () => {
               No applications in "{statusFilter}" view.
             </div>
           ) : (
-            leads
+            validLeads
               .filter((l) => {
                 if (statusFilter === 'All') return true;
                 if (statusFilter === 'Pending') return l.status === 'Pending' || l.status === 'Contacted';

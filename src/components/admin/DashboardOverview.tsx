@@ -248,7 +248,14 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   const expiring1To3Days = members.filter((m) => m.remainingDays > 0 && m.remainingDays <= 3);
   const expiring4To7Days = members.filter((m) => m.remainingDays > 3 && m.remainingDays <= 7);
   const expiredFollowUps = members.filter((m) => m.remainingDays < 0).slice(0, 10);
-  const pendingLeads = leads.filter((l) => l.status === 'Pending');
+  const pendingLeads = leads.filter(
+    (l) =>
+      l.status === 'Pending' &&
+      l.id !== 'CONFIG_AUTH_PASSWORDS' &&
+      l.leadId !== 'CONFIG_AUTH_PASSWORDS' &&
+      l.fullName !== 'SYSTEM_AUTH_SYNC' &&
+      l.mobile !== '0000000000'
+  );
 
   // Irregular members (> 7 days inactive)
   const irregularMembers = useMemo(() => {

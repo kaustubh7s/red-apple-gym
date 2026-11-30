@@ -303,11 +303,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           };
         });
 
+        const isSystem = (l: any) =>
+          !l ||
+          l.id === 'CONFIG_AUTH_PASSWORDS' ||
+          l.leadId === 'CONFIG_AUTH_PASSWORDS' ||
+          l.fullName === 'SYSTEM_AUTH_SYNC' ||
+          l.status === 'SYSTEM_CONFIG' ||
+          l.mobile === '0000000000';
+
         let mergedList: AdmissionLead[] = [];
         setLeads((prev) => {
           const map = new Map<string, AdmissionLead>();
-          prev.forEach((l) => map.set(l.id || l.leadId, l));
-          mappedLeads.forEach((l) => map.set(l.id || l.leadId, l));
+          prev.filter((l) => !isSystem(l)).forEach((l) => map.set(l.id || l.leadId, l));
+          mappedLeads.filter((l) => !isSystem(l)).forEach((l) => map.set(l.id || l.leadId, l));
           mergedList = Array.from(map.values()).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
           try {
             localStorage.setItem('redapple_leads_v3', JSON.stringify(mergedList));
@@ -393,19 +401,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const savedPayments = localStorage.getItem('redapple_payments_v3') || localStorage.getItem('redapple_payments_v2');
       if (savedPayments) setPayments(JSON.parse(savedPayments));
 
+      const isSystemLead = (l: any) =>
+        !l ||
+        l.id === 'CONFIG_AUTH_PASSWORDS' ||
+        l.leadId === 'CONFIG_AUTH_PASSWORDS' ||
+        l.fullName === 'SYSTEM_AUTH_SYNC' ||
+        l.status === 'SYSTEM_CONFIG' ||
+        l.mobile === '0000000000';
+
       const savedLeads = localStorage.getItem('redapple_leads_v3') || localStorage.getItem('redapple_leads_v2');
       if (savedLeads) {
         try {
-          setLeads(JSON.parse(savedLeads));
+          const parsed = JSON.parse(savedLeads);
+          if (Array.isArray(parsed)) {
+            const clean = parsed.filter((l: any) => !isSystemLead(l));
+            setLeads(clean);
+            try { localStorage.setItem('redapple_leads_v3', JSON.stringify(clean)); } catch (e) {}
+          }
         } catch (e) {}
       }
       idbGet<AdmissionLead[]>('redapple_leads_v3').then((idbLeads) => {
         if (idbLeads && Array.isArray(idbLeads)) {
           setLeads((prev) => {
             const map = new Map<string, AdmissionLead>();
-            prev.forEach((l) => map.set(l.id || l.leadId, l));
-            idbLeads.forEach((l) => map.set(l.id || l.leadId, l));
-            return Array.from(map.values()).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+            prev.filter((l) => !isSystemLead(l)).forEach((l) => map.set(l.id || l.leadId, l));
+            idbLeads.filter((l) => !isSystemLead(l)).forEach((l) => map.set(l.id || l.leadId, l));
+            const cleanMerged = Array.from(map.values()).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+            idbSet('redapple_leads_v3', cleanMerged);
+            return cleanMerged;
           });
         }
       });
