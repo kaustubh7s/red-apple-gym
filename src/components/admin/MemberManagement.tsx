@@ -50,14 +50,8 @@ export const MemberManagement: React.FC<MemberManagementProps> = ({ initialAddOp
   const [expiryFilter, setExpiryFilter] = useState<'all' | 'expired' | 'today' | '3days' | '7days' | '30days'>('all');
 
   // Sort & View As state
-  type MemberSortOption =
-    | 'alphabetical_asc'
-    | 'alphabetical_desc'
-    | 'admission_desc'
-    | 'admission_asc'
-    | 'expiry_asc';
-
-  const [sortBy, setSortBy] = useState<MemberSortOption>('alphabetical_asc');
+  type MemberSortOption = 'alphabetical' | 'date_wise';
+  const [sortBy, setSortBy] = useState<MemberSortOption>('alphabetical');
 
   // Active More Dropdown
   const [activeMoreMenuId, setActiveMoreMenuId] = useState<string | null>(null);
@@ -168,26 +162,14 @@ export const MemberManagement: React.FC<MemberManagementProps> = ({ initialAddOp
     });
 
     return [...list].sort((a, b) => {
-      if (sortBy === 'alphabetical_asc') {
+      if (sortBy === 'alphabetical') {
         return a.fullName.localeCompare(b.fullName, undefined, { sensitivity: 'base' });
       }
-      if (sortBy === 'alphabetical_desc') {
-        return b.fullName.localeCompare(a.fullName, undefined, { sensitivity: 'base' });
-      }
-      if (sortBy === 'admission_desc') {
-        // Newest join date first, oldest at bottom
+      if (sortBy === 'date_wise') {
+        // Admission date wise: oldest on bottom (newest join date at top, oldest at bottom)
         const timeA = a.joinDate ? new Date(a.joinDate).getTime() : 0;
         const timeB = b.joinDate ? new Date(b.joinDate).getTime() : 0;
         return timeB - timeA;
-      }
-      if (sortBy === 'admission_asc') {
-        // Oldest join date first, newest at bottom
-        const timeA = a.joinDate ? new Date(a.joinDate).getTime() : 0;
-        const timeB = b.joinDate ? new Date(b.joinDate).getTime() : 0;
-        return timeA - timeB;
-      }
-      if (sortBy === 'expiry_asc') {
-        return a.remainingDays - b.remainingDays;
       }
       return 0;
     });
@@ -474,27 +456,24 @@ export const MemberManagement: React.FC<MemberManagementProps> = ({ initialAddOp
                 <option value="expired">Already Expired</option>
               </select>
 
-              {/* Compact Sort / View As */}
+              {/* Compact Sort: Only Alphabetical and Date wise */}
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as MemberSortOption)}
                 className="px-2.5 py-1.5 rounded-lg text-xs border border-black/10 bg-[#F8F6F4] text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#C41E3A] font-medium cursor-pointer"
               >
-                <option value="alphabetical_asc">Sort: A → Z</option>
-                <option value="alphabetical_desc">Sort: Z → A</option>
-                <option value="admission_desc">Sort: Admission (Oldest Bottom)</option>
-                <option value="admission_asc">Sort: Admission (Oldest Top)</option>
-                <option value="expiry_asc">Sort: Expiring Soonest</option>
+                <option value="alphabetical">Alphabetical</option>
+                <option value="date_wise">Date wise</option>
               </select>
 
-              {(searchQuery || statusFilter !== 'all' || planFilter !== 'all' || expiryFilter !== 'all' || sortBy !== 'alphabetical_asc') && (
+              {(searchQuery || statusFilter !== 'all' || planFilter !== 'all' || expiryFilter !== 'all' || sortBy !== 'alphabetical') && (
                 <button
                   onClick={() => {
                     setSearchQuery('');
                     setStatusFilter('all');
                     setPlanFilter('all');
                     setExpiryFilter('all');
-                    setSortBy('alphabetical_asc');
+                    setSortBy('alphabetical');
                   }}
                   className="px-2 py-1 text-xs text-[#71717A] hover:text-[#C41E3A] underline font-medium cursor-pointer"
                 >
@@ -520,12 +499,12 @@ export const MemberManagement: React.FC<MemberManagementProps> = ({ initialAddOp
                   <tr>
                     <th
                       className="py-3 px-4 cursor-pointer hover:text-[#C41E3A] select-none transition-colors"
-                      onClick={() => setSortBy(sortBy === 'alphabetical_asc' ? 'alphabetical_desc' : 'alphabetical_asc')}
-                      title="Click to sort Alphabetically (A-Z / Z-A)"
+                      onClick={() => setSortBy('alphabetical')}
+                      title="Sort Alphabetically (A to Z)"
                     >
                       <div className="flex items-center gap-1">
                         <span>Member</span>
-                        <ArrowUpDown className={`w-3 h-3 ${sortBy.startsWith('alphabetical') ? 'text-[#C41E3A]' : 'opacity-40'}`} />
+                        <ArrowUpDown className={`w-3 h-3 ${sortBy === 'alphabetical' ? 'text-[#C41E3A]' : 'opacity-40'}`} />
                       </div>
                     </th>
                     <th className="py-3 px-4">Member ID</th>
@@ -533,24 +512,15 @@ export const MemberManagement: React.FC<MemberManagementProps> = ({ initialAddOp
                     <th className="py-3 px-4">Plan</th>
                     <th
                       className="py-3 px-4 cursor-pointer hover:text-[#C41E3A] select-none transition-colors"
-                      onClick={() => setSortBy(sortBy === 'admission_desc' ? 'admission_asc' : 'admission_desc')}
-                      title="Click to sort by Admission Date (Oldest at bottom)"
+                      onClick={() => setSortBy('date_wise')}
+                      title="Sort Date wise (Oldest on bottom)"
                     >
                       <div className="flex items-center gap-1">
                         <span>Join Date</span>
-                        <ArrowUpDown className={`w-3 h-3 ${sortBy.startsWith('admission') ? 'text-[#C41E3A]' : 'opacity-40'}`} />
+                        <ArrowUpDown className={`w-3 h-3 ${sortBy === 'date_wise' ? 'text-[#C41E3A]' : 'opacity-40'}`} />
                       </div>
                     </th>
-                    <th
-                      className="py-3 px-4 cursor-pointer hover:text-[#C41E3A] select-none transition-colors"
-                      onClick={() => setSortBy(sortBy === 'expiry_asc' ? 'alphabetical_asc' : 'expiry_asc')}
-                      title="Click to sort by Expiry Date"
-                    >
-                      <div className="flex items-center gap-1">
-                        <span>Expiry Date</span>
-                        <ArrowUpDown className={`w-3 h-3 ${sortBy === 'expiry_asc' ? 'text-[#C41E3A]' : 'opacity-40'}`} />
-                      </div>
-                    </th>
+                    <th className="py-3 px-4">Expiry Date</th>
                     <th className="py-3 px-4">Days Remaining</th>
                     <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4 text-right">Actions</th>
