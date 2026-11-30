@@ -194,7 +194,7 @@ export interface WhatsAppLog {
   id: string;
   recipientName: string;
   recipientMobile: string;
-  messageType: 'admission_link' | 'payment_reminder' | 'renewal_reminder' | 'welcome_kit' | 'workout_plan' | 'birthday_wish' | 'custom';
+  messageType: 'admission_link' | 'payment_reminder' | 'renewal_reminder' | 'welcome_kit' | 'workout_plan' | 'birthday_wish' | 'custom' | 'payment_receipt';
   messageBody: string;
   sentAt: string;
   status: 'Delivered' | 'Pending' | 'Failed';

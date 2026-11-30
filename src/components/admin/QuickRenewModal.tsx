@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Member, MembershipPlanType, PaymentMode } from '@/lib/types';
+import { Member, MembershipPlanType, PaymentMode, PaymentRecord } from '@/lib/types';
 import { useApp, PLAN_DAYS_MAP, PLAN_PRICE_MAP } from '@/lib/store';
 import { formatFriendlyDate, calculateRenewalExpiryDate, calculateMembershipCountdown } from '@/lib/dateUtils';
 import {
@@ -12,8 +12,15 @@ import {
   IndianRupee,
   CreditCard,
   Clock,
-  Sparkles
+  Sparkles,
+  MessageCircle,
+  FileText
 } from 'lucide-react';
+import {
+  generateReceiptWhatsAppLink,
+  generateReceiptWhatsAppText,
+  generateReceiptNumber
+} from '@/lib/receiptUtils';
 
 interface QuickRenewModalProps {
   member: Member;
@@ -29,7 +36,7 @@ const TIER_OPTIONS: { plan: MembershipPlanType; label: string; days: number; pri
 ];
 
 export const QuickRenewModal: React.FC<QuickRenewModalProps> = ({ member, onClose }) => {
-  const { renewMember } = useApp();
+  const { renewMember, sendWhatsAppMessage, gymSettings } = useApp();
 
   const [selectedPlan, setSelectedPlan] = useState<MembershipPlanType>('Quarterly');
   const [customDays, setCustomDays] = useState<number>(30);
@@ -43,6 +50,8 @@ export const QuickRenewModal: React.FC<QuickRenewModalProps> = ({ member, onClos
   const [amountPaid, setAmountPaid] = useState<number>(totalAmountToCollect);
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('UPI');
   const [renewSuccess, setRenewSuccess] = useState(false);
+  const [createdReceipt, setCreatedReceipt] = useState<PaymentRecord | null>(null);
+  const [waSent, setWaSent] = useState(false);
 
   // Live calculation of new expiry date
   const { newExpiryDate, startsFrom } = calculateRenewalExpiryDate(member.expiryDate, durationDays);
@@ -71,10 +80,61 @@ export const QuickRenewModal: React.FC<QuickRenewModalProps> = ({ member, onClos
         paymentMode
       }
     );
+
+    const receiptObj: PaymentRecord = {
+      id: `pay-renew-${Date.now()}`,
+      receiptNumber: generateReceiptNumber(member),
+      memberId: member.id,
+      memberName: member.fullName,
+      plan: selectedPlan,
+      amount: amountPaid,
+      paymentDate: new Date().toISOString().split('T')[0],
+      paymentMode,
+      status: outstandingBalance === 0 ? 'Paid' : 'Partially Paid',
+      taxAmount: Math.round(amountPaid * 0.18),
+      notes: `Renewal for ${selectedPlan} plan (+${durationDays} days).`
+    };
+
+    setCreatedReceipt(receiptObj);
     setRenewSuccess(true);
-    setTimeout(() => {
-      onClose();
-    }, 1500);
+  };
+
+  const handleSendRenewalReceipt = () => {
+    if (!createdReceipt) return;
+    const updatedMemberObj: Member = {
+      ...member,
+      plan: selectedPlan,
+      expiryDate: newExpiryDate,
+      amountPaid: (member.amountPaid || 0) + amountPaid,
+      dueAmount: outstandingBalance,
+      paymentStatus: outstandingBalance === 0 ? 'Paid' : 'Partially Paid',
+    };
+
+    const waText = generateReceiptWhatsAppText({
+      member: updatedMemberObj,
+      payment: createdReceipt,
+      gymSettings,
+      notes: `Membership renewed until ${formatFriendlyDate(newExpiryDate)}.`
+    });
+
+    sendWhatsAppMessage(
+      member.fullName,
+      member.whatsapp || member.mobile,
+      'payment_receipt',
+      waText
+    );
+    setWaSent(true);
+
+    const waLink = generateReceiptWhatsAppLink({
+      member: updatedMemberObj,
+      payment: createdReceipt,
+      gymSettings,
+      notes: `Membership renewed until ${formatFriendlyDate(newExpiryDate)}.`
+    });
+
+    if (typeof window !== 'undefined') {
+      window.open(waLink, '_blank');
+    }
   };
 
   return (
@@ -104,18 +164,50 @@ export const QuickRenewModal: React.FC<QuickRenewModalProps> = ({ member, onClos
         </div>
 
         {renewSuccess ? (
-          <div className="py-8 text-center space-y-3">
+          <div className="py-6 text-center space-y-4 animate-in fade-in">
             <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto border border-emerald-200">
               <CheckCircle2 className="w-6 h-6" />
             </div>
-            <h4 className="text-base font-bold text-[#1A1A1A] font-serif">
-              Membership Renewed Successfully!
-            </h4>
-            <p className="text-xs text-[#4A4A4A]">
-              Athlete <strong className="text-[#1A1A1A]">{member.fullName}</strong> renewed on{' '}
-              <strong>{selectedPlan}</strong> plan until{' '}
-              <strong className="text-[#C41E3A]">{formatFriendlyDate(newExpiryDate)}</strong> ({newCountdown.remainingDaysText}).
-            </p>
+            <div className="space-y-1">
+              <h4 className="text-base font-bold text-[#1A1A1A] font-serif">
+                Membership Renewed &amp; Payment Recorded!
+              </h4>
+              <p className="text-xs text-[#4A4A4A] max-w-sm mx-auto">
+                Athlete <strong className="text-[#1A1A1A]">{member.fullName}</strong> renewed on{' '}
+                <strong>{selectedPlan}</strong> plan until{' '}
+                <strong className="text-[#C41E3A]">{formatFriendlyDate(newExpiryDate)}</strong> ({newCountdown.remainingDaysText}).
+              </p>
+            </div>
+
+            <div className="p-3 bg-[#FAF8F5] rounded-2xl border border-black/5 text-xs text-left max-w-sm mx-auto space-y-1 font-mono">
+              <div className="flex justify-between text-[#71717A]">
+                <span>Amount Collected:</span>
+                <strong className="text-emerald-700">₹{amountPaid.toLocaleString('en-IN')} via {paymentMode}</strong>
+              </div>
+              <div className="flex justify-between text-[#71717A]">
+                <span>Remaining Due:</span>
+                <strong className={outstandingBalance > 0 ? 'text-[#C41E3A]' : 'text-[#1A1A1A]'}>
+                  ₹{outstandingBalance.toLocaleString('en-IN')}
+                </strong>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
+              <button
+                onClick={handleSendRenewalReceipt}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-black font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer active:scale-98"
+              >
+                <MessageCircle className="w-4 h-4 fill-black" />
+                <span>{waSent ? 'Receipt Sent on WhatsApp' : 'Send Receipt on WhatsApp'}</span>
+              </button>
+
+              <button
+                onClick={onClose}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#1A1A1A] hover:bg-black text-white font-bold text-xs uppercase tracking-wider transition-colors"
+              >
+                Done
+              </button>
+            </div>
           </div>
         ) : (
           <form onSubmit={handleConfirm} className="space-y-4 text-xs">

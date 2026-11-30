@@ -1,9 +1,25 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Member, PaymentRecord } from '@/lib/types';
 import { useApp } from '@/lib/store';
-import { X, Printer, Download, Dumbbell, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import {
+  X,
+  Printer,
+  Download,
+  Dumbbell,
+  ShieldCheck,
+  CheckCircle2,
+  MessageCircle,
+  Copy,
+  ExternalLink,
+  Check
+} from 'lucide-react';
+import {
+  generateReceiptWhatsAppText,
+  generateReceiptWhatsAppLink,
+  generatePublicReceiptUrl
+} from '@/lib/receiptUtils';
 
 interface InvoiceModalProps {
   member: Member;
@@ -12,9 +28,11 @@ interface InvoiceModalProps {
 }
 
 export const InvoiceModal: React.FC<InvoiceModalProps> = ({ member, payment, onClose }) => {
-  const { gymSettings } = useApp();
+  const { gymSettings, sendWhatsAppMessage } = useApp();
+  const [copied, setCopied] = useState(false);
+  const [waSent, setWaSent] = useState(false);
 
-  const receiptNo = payment?.receiptNumber || `INV-2026-${member.memberId.replace('RED-', '')}`;
+  const receiptNo = payment?.receiptNumber || `RCP-2026-${member.memberId.replace(/\D/g, '')}`;
   const amountPaid = payment?.amount || member.amountPaid || member.totalFee;
   const baseAmount = Math.round(amountPaid / 1.18);
   const gstAmount = amountPaid - baseAmount;
@@ -23,6 +41,42 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ member, payment, onC
   const handlePrint = () => {
     window.print();
   };
+
+  const receiptText = generateReceiptWhatsAppText({
+    member,
+    payment,
+    gymSettings,
+  });
+
+  const handleCopyReceipt = () => {
+    navigator.clipboard.writeText(receiptText);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleSendWhatsApp = () => {
+    const rawMobile = member.whatsapp || member.mobile;
+    sendWhatsAppMessage(
+      member.fullName,
+      rawMobile,
+      'payment_receipt',
+      receiptText
+    );
+    setWaSent(true);
+    const link = generateReceiptWhatsAppLink({
+      member,
+      payment,
+      gymSettings,
+    });
+    if (typeof window !== 'undefined') {
+      window.open(link, '_blank');
+    }
+  };
+
+  const publicReceiptUrl = generatePublicReceiptUrl({
+    receiptNumber: receiptNo,
+    memberId: member.memberId,
+  });
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -183,21 +237,45 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ member, payment, onC
           </div>
         </div>
 
-        {/* Modal Buttons */}
-        <div className="flex items-center justify-end gap-3 pt-2">
-          <button
-            onClick={onClose}
-            className="px-5 py-2.5 rounded-xl bg-[#F8F6F4] hover:bg-[#EFECE8] border border-black/10 text-xs font-bold text-[#1A1A1A] transition-colors"
-          >
-            Close
-          </button>
-          <button
-            onClick={handlePrint}
-            className="px-6 py-2.5 rounded-xl bg-[#C41E3A] text-white font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 hover:bg-[#A3182E] shadow-sm transition-all"
-          >
-            <Printer className="w-4 h-4" />
-            <span>Print / Save as PDF</span>
-          </button>
+        {/* Modal Buttons & Dispatch Actions */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-black/10">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleCopyReceipt}
+              className="px-3.5 py-2 rounded-xl bg-[#F8F6F4] hover:bg-[#EFECE8] border border-black/10 text-xs font-semibold text-[#1A1A1A] flex items-center gap-1.5 transition-colors"
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-[#71717A]" />}
+              <span>{copied ? 'Copied Receipt!' : 'Copy Text'}</span>
+            </button>
+
+            <a
+              href={publicReceiptUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3.5 py-2 rounded-xl bg-[#F8F6F4] hover:bg-[#EFECE8] border border-black/10 text-xs font-semibold text-[#1A1A1A] flex items-center gap-1.5 transition-colors"
+            >
+              <ExternalLink className="w-3.5 h-3.5 text-[#71717A]" />
+              <span className="hidden sm:inline">Web Receipt</span>
+            </a>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handlePrint}
+              className="px-4 py-2 rounded-xl bg-[#F8F6F4] hover:bg-[#EFECE8] border border-black/10 text-[#1A1A1A] font-bold text-xs flex items-center gap-1.5 transition-colors"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>Print / PDF</span>
+            </button>
+
+            <button
+              onClick={handleSendWhatsApp}
+              className="px-5 py-2 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-black font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm transition-all cursor-pointer active:scale-98"
+            >
+              <MessageCircle className="w-4 h-4 fill-black" />
+              <span>{waSent ? 'Sent on WhatsApp' : 'Send via WhatsApp'}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

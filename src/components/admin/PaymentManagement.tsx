@@ -17,11 +17,18 @@ import {
   Filter,
   Search,
   X,
-  Printer
+  Printer,
+  Send,
+  ExternalLink
 } from 'lucide-react';
+import {
+  generateReceiptWhatsAppLink,
+  generateReceiptWhatsAppText,
+  generatePublicReceiptUrl
+} from '@/lib/receiptUtils';
 
 export const PaymentManagement: React.FC = () => {
-  const { members, payments, addPayment, updateMember, generateWhatsAppLink } = useApp();
+  const { members, payments, addPayment, updateMember, generateWhatsAppLink, sendWhatsAppMessage, gymSettings } = useApp();
 
   const [activeSubTab, setActiveSubTab] = useState<'pending' | 'history'>('pending');
   const [selectedInvoice, setSelectedInvoice] = useState<{ member: Member; payment?: PaymentRecord } | null>(null);
@@ -31,6 +38,7 @@ export const PaymentManagement: React.FC = () => {
   const [payAmount, setPayAmount] = useState<number>(10000);
   const [payMode, setPayMode] = useState<PaymentMode>('UPI');
   const [payNotes, setPayNotes] = useState('');
+  const [autoSendWhatsAppReceipt, setAutoSendWhatsAppReceipt] = useState(true);
 
   // Pending metrics
   const pendingMembers = members.filter((m) => m.dueAmount > 0 || m.paymentStatus !== 'Paid');
@@ -61,7 +69,7 @@ export const PaymentManagement: React.FC = () => {
     });
 
     // Add Payment History log
-    addPayment({
+    const createdPayment = addPayment({
       memberId: recordPaymentModalMember.id,
       memberName: recordPaymentModalMember.fullName,
       plan: recordPaymentModalMember.plan,
@@ -73,7 +81,41 @@ export const PaymentManagement: React.FC = () => {
       notes: payNotes || `Installment received via ${payMode}.`
     });
 
+    const updatedMemberObj: Member = {
+      ...recordPaymentModalMember,
+      amountPaid: newPaidTotal,
+      dueAmount: newDueTotal,
+      paymentStatus: newStatus
+    };
+
+    // Close the record payment input modal
     setRecordPaymentModalMember(null);
+
+    // If autoSendWhatsAppReceipt is checked, trigger WhatsApp dispatch
+    if (autoSendWhatsAppReceipt) {
+      const waReceiptText = generateReceiptWhatsAppText({
+        member: updatedMemberObj,
+        payment: createdPayment,
+        gymSettings,
+      });
+      sendWhatsAppMessage(
+        updatedMemberObj.fullName,
+        updatedMemberObj.whatsapp || updatedMemberObj.mobile,
+        'payment_receipt',
+        waReceiptText
+      );
+      const link = generateReceiptWhatsAppLink({
+        member: updatedMemberObj,
+        payment: createdPayment,
+        gymSettings,
+      });
+      if (typeof window !== 'undefined') {
+        window.open(link, '_blank');
+      }
+    }
+
+    // Immediately open the official Invoice / Receipt modal for viewing or printing
+    setSelectedInvoice({ member: updatedMemberObj, payment: createdPayment });
   };
 
   return (
@@ -395,13 +437,39 @@ export const PaymentManagement: React.FC = () => {
                       <td className="p-3 font-mono text-[#4A4A4A]">{p.paymentDate}</td>
                       <td className="p-3 text-right">
                         {mem && (
-                          <button
-                            onClick={() => setSelectedInvoice({ member: mem, payment: p })}
-                            className="px-3 py-1.5 rounded-lg bg-[#F8F6F4] hover:bg-neutral-200 text-[#1A1A1A] border border-black/10 text-xs font-bold flex items-center gap-1.5 ml-auto"
-                          >
-                            <FileText className="w-3.5 h-3.5 text-emerald-600" />
-                            <span>View Receipt</span>
-                          </button>
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              onClick={() => {
+                                const waUrl = generateReceiptWhatsAppLink({
+                                  member: mem,
+                                  payment: p,
+                                  gymSettings,
+                                });
+                                sendWhatsAppMessage(
+                                  mem.fullName,
+                                  mem.whatsapp || mem.mobile,
+                                  'payment_receipt',
+                                  generateReceiptWhatsAppText({ member: mem, payment: p, gymSettings })
+                                );
+                                if (typeof window !== 'undefined') {
+                                  window.open(waUrl, '_blank');
+                                }
+                              }}
+                              title="Send WhatsApp Receipt"
+                              className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-semibold flex items-center gap-1 transition-colors"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5 text-emerald-600 fill-emerald-600/20" />
+                              <span className="hidden sm:inline">Send Receipt</span>
+                            </button>
+
+                            <button
+                              onClick={() => setSelectedInvoice({ member: mem, payment: p })}
+                              className="px-3 py-1.5 rounded-lg bg-[#F8F6F4] hover:bg-neutral-200 text-[#1A1A1A] border border-black/10 text-xs font-bold flex items-center gap-1.5"
+                            >
+                              <FileText className="w-3.5 h-3.5 text-[#C41E3A]" />
+                              <span>View</span>
+                            </button>
+                          </div>
                         )}
                       </td>
                     </tr>
@@ -441,13 +509,38 @@ export const PaymentManagement: React.FC = () => {
                   </div>
 
                   {mem && (
-                    <button
-                      onClick={() => setSelectedInvoice({ member: mem, payment: p })}
-                      className="w-full py-2 rounded-xl bg-[#F8F6F4] hover:bg-neutral-200 text-[#1A1A1A] border border-black/10 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
-                    >
-                      <FileText className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>View Receipt & GST Invoice</span>
-                    </button>
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        onClick={() => {
+                          const waUrl = generateReceiptWhatsAppLink({
+                            member: mem,
+                            payment: p,
+                            gymSettings,
+                          });
+                          sendWhatsAppMessage(
+                            mem.fullName,
+                            mem.whatsapp || mem.mobile,
+                            'payment_receipt',
+                            generateReceiptWhatsAppText({ member: mem, payment: p, gymSettings })
+                          );
+                          if (typeof window !== 'undefined') {
+                            window.open(waUrl, '_blank');
+                          }
+                        }}
+                        className="flex-1 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5 text-emerald-600 fill-emerald-600/20" />
+                        <span>Send WhatsApp</span>
+                      </button>
+
+                      <button
+                        onClick={() => setSelectedInvoice({ member: mem, payment: p })}
+                        className="flex-1 py-2 rounded-xl bg-[#F8F6F4] hover:bg-neutral-200 text-[#1A1A1A] border border-black/10 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <FileText className="w-3.5 h-3.5 text-[#C41E3A]" />
+                        <span>View Receipt</span>
+                      </button>
+                    </div>
                   )}
                 </div>
               );
@@ -521,6 +614,30 @@ export const PaymentManagement: React.FC = () => {
                   onChange={(e) => setPayNotes(e.target.value)}
                   className="w-full px-3 py-2.5 rounded-xl bg-[#F8F6F4] border border-black/10 text-[#1A1A1A] outline-none focus:bg-white"
                 />
+              </div>
+
+              {/* Instant WhatsApp Receipt dispatch toggle */}
+              <div className="p-3 rounded-2xl bg-emerald-50/80 border border-emerald-200 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-[#25D366] text-black flex items-center justify-center shrink-0">
+                    <MessageCircle className="w-4 h-4 fill-black" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-bold text-[#1A1A1A] text-xs">Send Receipt on WhatsApp</div>
+                    <div className="text-[10px] text-emerald-800 truncate">
+                      Automatically opens WhatsApp with official receipt
+                    </div>
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={autoSendWhatsAppReceipt}
+                    onChange={(e) => setAutoSendWhatsAppReceipt(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-9 h-5 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#00C853]"></div>
+                </label>
               </div>
 
               <div className="flex justify-end gap-3 pt-3 border-t border-black/10">
