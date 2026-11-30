@@ -281,8 +281,18 @@ export default function ReceptionKioskPage() {
 
     const cleanName = admName.trim().replace(/\s+/g, ' ');
     const isKaustubh = cleanName.toLowerCase() === 'kaustubh shejwal';
-    const randomNum = Math.floor(1000 + Math.random() * 9000);
-    const newMemberId = isKaustubh ? '0001' : `RED-${randomNum}`;
+
+    let newMemberId = isKaustubh ? '0001' : '';
+    if (!newMemberId) {
+      let candidate = '';
+      let attempts = 0;
+      do {
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        candidate = `RED-${rand}`;
+        attempts++;
+      } while (members.some((m) => m.memberId?.toUpperCase() === candidate) && attempts < 1000);
+      newMemberId = candidate;
+    }
 
     const newMemberRecord: Member = {
       id: isKaustubh ? 'mem-0001' : `mem-${Date.now()}`,

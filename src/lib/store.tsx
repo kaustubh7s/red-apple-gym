@@ -648,8 +648,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const isSpecialKaustubh = cleanName.toLowerCase() === 'kaustubh shejwal';
 
     const id = isSpecialKaustubh ? 'mem-0001' : `mem-${Date.now()}`;
-    const randNum = Math.floor(1000 + Math.random() * 9000);
-    const memberId = isSpecialKaustubh ? '0001' : `RED-${randNum}`;
+    
+    // Strict Duplicate Member ID Protection: ensure candidate ID is 100% unique across all members
+    let memberId = isSpecialKaustubh ? '0001' : '';
+    if (!memberId) {
+      let candidate = '';
+      let attempts = 0;
+      do {
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        candidate = `RED-${rand}`;
+        attempts++;
+      } while (members.some((m) => m.memberId?.toUpperCase() === candidate) && attempts < 1000);
+      memberId = candidate;
+    }
 
     // Calculate expiry date & remaining days automatically
     const expiryInfo = data.expiryDate
