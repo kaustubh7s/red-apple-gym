@@ -8,7 +8,6 @@ import {
   TrendingUp,
   Award,
   ShieldCheck,
-  Zap,
   Sparkles
 } from 'lucide-react';
 

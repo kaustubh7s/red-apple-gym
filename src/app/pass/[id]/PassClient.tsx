@@ -25,8 +25,7 @@ import {
   AlertCircle,
   FileText,
   Flame,
-  ChevronRight,
-  Calendar
+  ChevronRight
 } from 'lucide-react';
 import { AttendanceStreakTracker } from '@/components/pass/AttendanceStreakTracker';
 
