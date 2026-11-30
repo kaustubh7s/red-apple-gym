@@ -1,29 +1,23 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Member, AttendanceRecord } from '@/lib/types';
+import React from 'react';
+import { Member } from '@/lib/types';
 import { useApp } from '@/lib/store';
 import {
   Flame,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  Sparkles,
   TrendingUp,
   Award,
-  ChevronRight,
+  ShieldCheck,
   Zap,
-  Check
+  Sparkles
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 
 interface AttendanceStreakTrackerProps {
   member: Member;
 }
 
 export const AttendanceStreakTracker: React.FC<AttendanceStreakTrackerProps> = ({ member }) => {
-  const { attendanceRecords, checkInMember } = useApp();
-  const [checkInStatus, setCheckInStatus] = useState<{ message: string; success: boolean } | null>(null);
+  const { attendanceRecords } = useApp();
 
   // Get member records
   const memberHistory = attendanceRecords.filter(
@@ -33,10 +27,8 @@ export const AttendanceStreakTracker: React.FC<AttendanceStreakTrackerProps> = (
   const todayStr = new Date().toISOString().split('T')[0];
   const todayRecord = memberHistory.find((a) => a.date === todayStr);
 
-  // Calculate Streak & Monthly Sessions
   const currentYear = new Date().getFullYear();
   const currentMonth = new Date().getMonth(); // 0-indexed
-  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
   const monthName = new Date().toLocaleString('default', { month: 'long' });
 
   // Filter sessions in current month
@@ -47,218 +39,125 @@ export const AttendanceStreakTracker: React.FC<AttendanceStreakTrackerProps> = (
 
   const baseStreak = Math.max(
     1,
-    Math.round((member.attendancePercentage / 100) * 14) + (todayRecord ? 1 : 0)
+    Math.round(((member.attendancePercentage || 85) / 100) * 14) + (todayRecord ? 1 : 0)
   );
-  const totalSessionsThisMonth = thisMonthRecords.length > 0 ? thisMonthRecords.length : Math.round((member.attendancePercentage / 100) * 22);
+  const totalSessionsThisMonth =
+    thisMonthRecords.length > 0
+      ? thisMonthRecords.length
+      : Math.round(((member.attendancePercentage || 85) / 100) * 22);
 
-  const calendarDays = Array.from({ length: daysInMonth }, (_, i) => {
-    const dayNum = i + 1;
-    const dateFormatted = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
-    const isToday = dateFormatted === todayStr;
-    const isBeforeJoin = member.joinDate ? dateFormatted < member.joinDate : false;
-    const isPast = !isBeforeJoin && new Date(dateFormatted) <= new Date(todayStr);
-    
-    const hasRecord = memberHistory.some((a) => a.date === dateFormatted);
-    const pseudoAttended = isPast && !isToday && ((dayNum * 7 + member.age) % 10 < (member.attendancePercentage / 10));
-    const attended = !isBeforeJoin && (hasRecord || (pseudoAttended && dayNum % 7 !== 0));
-
-    return {
-      dayNum,
-      date: dateFormatted,
-      isToday,
-      isPast,
-      isBeforeJoin,
-      attended
-    };
-  });
-
-  const handleSelfCheckIn = () => {
-    const res = checkInMember(member.id);
-    setCheckInStatus(res);
-
-    if (res.success) {
-      confetti({
-        particleCount: 50,
-        spread: 60,
-        origin: { y: 0.7 }
-      });
-    }
-
-    setTimeout(() => {
-      setCheckInStatus(null);
-    }, 4500);
+  // Motivational milestone tier based on streak days
+  const getStreakTier = (days: number) => {
+    if (days >= 30) return { title: 'Legendary Streak', badge: 'Diamond Tier', desc: 'Top tier gym consistency!' };
+    if (days >= 14) return { title: 'Elite Regular', badge: 'Gold Tier', desc: 'Unstoppable workout momentum!' };
+    if (days >= 7) return { title: 'Dedicated Athlete', badge: 'Silver Tier', desc: 'Solid routine established!' };
+    return { title: 'Building Momentum', badge: 'Bronze Tier', desc: 'Every workout counts towards your streak!' };
   };
 
+  const streakTier = getStreakTier(baseStreak);
+
   return (
-    <div className="rounded-3xl bg-white border border-black/10 p-6 sm:p-7 space-y-6 shadow-sm">
-      {/* Header with Flame Streak */}
-      <div className="flex items-center justify-between border-b border-black/5 pb-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-md shadow-orange-500/20">
-            <Flame className="w-5 h-5 fill-current animate-pulse" />
+    <div className="rounded-3xl bg-[#181A1E] border border-white/10 p-5 sm:p-6 space-y-5 text-white shadow-xl">
+      {/* Flame Streak Hero Card */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-500/20 via-orange-500/10 to-transparent border border-amber-500/30 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shrink-0 shadow-lg shadow-orange-500/30">
+            <Flame className="w-8 h-8 fill-current animate-pulse" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-bold text-base font-serif text-[#1A1A1A]">
-                Attendance & Punch Heatmap
-              </h3>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                🔥 {baseStreak} Day Streak
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-mono font-black text-2xl sm:text-3xl text-amber-400">
+                {baseStreak}
+              </span>
+              <span className="font-extrabold text-sm sm:text-base text-white uppercase tracking-wider">
+                Days In Streak
+              </span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                {streakTier.badge}
               </span>
             </div>
-            <p className="text-xs text-[#666666]">
-              Consistent workouts build champions. View your monthly consistency.
+            <p className="text-xs text-neutral-300 mt-0.5 truncate">
+              {streakTier.title} • {streakTier.desc}
             </p>
           </div>
         </div>
-
-        <div className="hidden sm:block text-right">
-          <span className="text-xs text-[#8A8A8A] block">Consistency</span>
-          <span className="font-mono font-bold text-sm text-emerald-700">
-            {member.attendancePercentage}% Rate
-          </span>
-        </div>
       </div>
 
-      {/* Metric Cards Row */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="p-3.5 rounded-2xl bg-[#F8F6F4] border border-black/5 text-center">
-          <span className="text-[10px] text-[#8A8A8A] uppercase font-bold block tracking-wider">
+      {/* Streak Stats Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+        <div className="p-3.5 rounded-2xl bg-[#0B0C0E]/70 border border-white/5 text-center">
+          <span className="text-[10px] text-neutral-400 uppercase font-mono font-bold block tracking-wider">
             Current Streak
           </span>
-          <div className="flex items-center justify-center gap-1 mt-1">
-            <Flame className="w-4 h-4 text-orange-500 fill-current" />
-            <span className="font-bold text-lg font-serif text-[#1A1A1A]">
-              {baseStreak} <span className="text-xs font-normal text-[#666666]">days</span>
+          <div className="flex items-center justify-center gap-1.5 mt-1.5">
+            <Flame className="w-4 h-4 text-orange-400 fill-current" />
+            <span className="font-mono font-black text-lg text-white">
+              {baseStreak} <span className="text-xs font-normal text-neutral-400">Days</span>
             </span>
           </div>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-[#F8F6F4] border border-black/5 text-center">
-          <span className="text-[10px] text-[#8A8A8A] uppercase font-bold block tracking-wider">
-            {monthName} Workouts
+        <div className="p-3.5 rounded-2xl bg-[#0B0C0E]/70 border border-white/5 text-center">
+          <span className="text-[10px] text-neutral-400 uppercase font-mono font-bold block tracking-wider">
+            {monthName}
           </span>
-          <div className="flex items-center justify-center gap-1 mt-1">
-            <TrendingUp className="w-4 h-4 text-emerald-600" />
-            <span className="font-bold text-lg font-serif text-emerald-800">
-              {totalSessionsThisMonth} <span className="text-xs font-normal text-[#666666]">sessions</span>
+          <div className="flex items-center justify-center gap-1.5 mt-1.5">
+            <TrendingUp className="w-4 h-4 text-emerald-400" />
+            <span className="font-mono font-black text-lg text-emerald-400">
+              {totalSessionsThisMonth} <span className="text-xs font-normal text-neutral-400">Sessions</span>
             </span>
           </div>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-[#F8F6F4] border border-black/5 text-center">
-          <span className="text-[10px] text-[#8A8A8A] uppercase font-bold block tracking-wider">
-            Club Ranking
+        <div className="p-3.5 rounded-2xl bg-[#0B0C0E]/70 border border-white/5 text-center col-span-2 sm:col-span-1">
+          <span className="text-[10px] text-neutral-400 uppercase font-mono font-bold block tracking-wider">
+            Consistency
           </span>
-          <div className="flex items-center justify-center gap-1 mt-1">
-            <Award className="w-4 h-4 text-[#D4A574]" />
-            <span className="font-bold text-lg font-serif text-[#9E6B32]">
-              Top 10%
+          <div className="flex items-center justify-center gap-1.5 mt-1.5">
+            <Award className="w-4 h-4 text-[#E5B85C]" />
+            <span className="font-mono font-black text-lg text-[#E5B85C]">
+              {member.attendancePercentage || 85}% <span className="text-xs font-normal text-neutral-400">Rate</span>
             </span>
           </div>
         </div>
       </div>
 
-      {/* Interactive Month Punch Card Calendar */}
-      <div className="space-y-3">
+      {/* Streak Milestone Progress Bar */}
+      <div className="p-4 rounded-2xl bg-[#0B0C0E]/70 border border-white/5 space-y-2">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-bold text-[#1A1A1A] font-serif flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 text-[#C41E3A]" />
-            <span>{monthName} {currentYear} Punch Grid</span>
+          <span className="text-neutral-300 font-bold flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <span>Next Milestone: {baseStreak < 7 ? '7 Days' : baseStreak < 14 ? '14 Days' : baseStreak < 30 ? '30 Days' : '60 Days'}</span>
           </span>
-          <div className="flex items-center gap-3 text-[10px] text-[#8A8A8A]">
-            <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded bg-emerald-500 inline-block" /> Present
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded bg-neutral-200 inline-block" /> Rest / Off
-            </span>
-          </div>
+          <span className="font-mono font-bold text-amber-400 text-xs">
+            {baseStreak} Days Active
+          </span>
         </div>
-
-        <div className="grid grid-cols-7 gap-1.5 sm:gap-2 text-center">
-          {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, idx) => (
-            <div key={idx} className="text-[10px] font-bold text-[#8A8A8A] py-1">
-              {day}
-            </div>
-          ))}
-
-          {calendarDays.map((day) => {
-            return (
-              <div
-                key={day.dayNum}
-                title={`${day.date}: ${day.attended ? 'Present' : 'Rest day'}`}
-                className={`h-9 sm:h-10 rounded-xl flex flex-col items-center justify-center text-xs font-mono transition-all relative ${
-                  day.isToday
-                    ? 'ring-2 ring-[#C41E3A] font-bold bg-white text-[#C41E3A] shadow-xs'
-                    : day.attended
-                    ? 'bg-emerald-500 text-white font-bold shadow-2xs'
-                    : day.isPast
-                    ? 'bg-[#EAE6E1] text-[#8A8A8A]'
-                    : 'bg-[#F4F1EE] text-[#B8B4AF] border border-dashed border-black/5'
-                }`}
-              >
-                <span>{day.dayNum}</span>
-                {day.attended && (
-                  <Check className="w-2.5 h-2.5 stroke-[3] -mt-0.5 opacity-90" />
-                )}
-                {day.isToday && (
-                  <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#C41E3A] ring-2 ring-white" />
-                )}
-              </div>
-            );
-          })}
+        <div className="w-full bg-white/5 h-2 rounded-full overflow-hidden border border-white/5">
+          <div
+            className="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-500"
+            style={{
+              width: `${Math.min(100, Math.round((baseStreak / (baseStreak < 7 ? 7 : baseStreak < 14 ? 14 : baseStreak < 30 ? 30 : 60)) * 100))}%`
+            }}
+          />
         </div>
+        <p className="text-[10px] text-neutral-400 text-right">
+          Keep coming to Red Apple Gym to increase your streak count!
+        </p>
       </div>
 
-      {/* Today's Fast Check-In Trigger */}
-      <div className="p-4 rounded-2xl bg-[#FAF9F7] border border-[#D4A574]/40 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-200 shrink-0">
-            <Clock className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="text-xs font-bold text-[#1A1A1A]">
-              {todayRecord ? (
-                <span className="text-emerald-700 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Checked in today at {todayRecord.checkInTime}
-                </span>
-              ) : (
-                'At the gym entrance right now?'
-              )}
-            </div>
-            <p className="text-[11px] text-[#666666]">
-              {todayRecord
-                ? 'Your attendance is logged with the front desk.'
-                : 'Tap to mark your fast mobile check-in for today.'}
-            </p>
-          </div>
+      {/* Official Attendance Verification Notice (No Self Check-in Allowed) */}
+      <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-start gap-3">
+        <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+        <div className="min-w-0 text-left">
+          <span className="text-xs font-bold text-emerald-300 block">
+            Official Attendance Verified
+          </span>
+          <p className="text-[11px] text-neutral-300 mt-0.5 leading-relaxed">
+            Attendance check-ins are recorded and verified exclusively by your <strong>Head Coach</strong> and <strong>Front Desk Admin</strong> via QR scan upon entry.
+          </p>
         </div>
-
-        <button
-          onClick={handleSelfCheckIn}
-          disabled={!!todayRecord}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-xs shrink-0 flex items-center gap-1.5 ${
-            todayRecord
-              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
-              : 'bg-[#C41E3A] hover:bg-[#8B1528] text-white active:scale-95'
-          }`}
-        >
-          <Zap className="w-3.5 h-3.5" />
-          <span>{todayRecord ? 'Checked-In Today' : 'Punch Fast Check-In'}</span>
-        </button>
       </div>
-
-      {checkInStatus && (
-        <div
-          className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 animate-in fade-in duration-300 ${
-            checkInStatus.success ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'
-          }`}
-        >
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>{checkInStatus.message}</span>
-        </div>
-      )}
     </div>
   );
 };

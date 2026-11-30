@@ -180,6 +180,8 @@ export default function PassClient({ id = '' }: PassClientProps) {
       (resolvedId && (
         m.id.toLowerCase() === resolvedId.toLowerCase() ||
         m.memberId.toLowerCase() === resolvedId.toLowerCase() ||
+        (resolvedId.toLowerCase() === '0001' && (m.memberId.toLowerCase() === '0001' || m.memberId.toLowerCase() === 'red-0001')) ||
+        (resolvedId.toLowerCase() === 'red-0001' && (m.memberId.toLowerCase() === '0001' || m.memberId.toLowerCase() === 'red-0001')) ||
         (resolvedId.replace(/[^0-9]/g, '').length >= 4 &&
           m.mobile.replace(/[^0-9]/g, '').includes(resolvedId.replace(/[^0-9]/g, '')))
       ))
@@ -286,6 +288,8 @@ export default function PassClient({ id = '' }: PassClientProps) {
             cleanId && (
               m.id?.toUpperCase() === cleanId ||
               m.memberId?.toUpperCase() === cleanId ||
+              (cleanId === '0001' && (m.memberId === '0001' || m.memberId === 'RED-0001')) ||
+              (cleanId === 'RED-0001' && (m.memberId === '0001' || m.memberId === 'RED-0001')) ||
               (cleanId.replace(/\D/g, '').length >= 4 && m.mobile?.replace(/\D/g, '').includes(cleanId.replace(/\D/g, '')))
             )
           );
@@ -336,7 +340,7 @@ export default function PassClient({ id = '' }: PassClientProps) {
     if (foundMember || cloudMember || decodedMember || offlineCachedMember || !resolvedId) return undefined;
 
     const cleanId = resolvedId.toUpperCase().trim();
-    if (cleanId.startsWith('RED-') || cleanId.startsWith('MEM-') || cleanId.startsWith('RAG-')) {
+    if (cleanId === '0001' || cleanId === 'RED-0001' || cleanId.startsWith('RED-') || cleanId.startsWith('MEM-') || cleanId.startsWith('RAG-')) {
       const today = new Date().toISOString().split('T')[0];
       const expDateObj = new Date();
       expDateObj.setDate(expDateObj.getDate() + 30);
@@ -926,7 +930,7 @@ export default function PassClient({ id = '' }: PassClientProps) {
                 type="button"
                 onClick={() => setShowStreakModal(true)}
                 className="hidden xs:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500/20 to-orange-500/20 hover:from-amber-500/30 hover:to-orange-500/30 border border-amber-500/30 text-amber-300 transition-all font-bold text-[10px] active:scale-95"
-                title="View Attendance Streak & Punch Grid"
+                title="View Attendance Streak"
               >
                 <Flame className="w-3 h-3 fill-current text-orange-400 animate-pulse" />
                 <span>{streakStats.streakDays}d Streak</span>
@@ -1098,12 +1102,12 @@ export default function PassClient({ id = '' }: PassClientProps) {
                       </span>
                     </div>
                     <p className="text-[10px] text-neutral-400 mt-1 truncate">
-                      {streakStats.monthlySessionsCount} workouts this month • Tap to view streak & punch card
+                      {streakStats.streakDays} days in streak • Tap to view streak
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-0.5 text-amber-300 text-[11px] font-bold shrink-0 group-hover:translate-x-0.5 transition-transform">
-                  <span className="hidden sm:inline">Punch Grid</span>
+                  <span className="hidden sm:inline">View Streak</span>
                   <ChevronRight className="w-3.5 h-3.5 text-amber-400" />
                 </div>
               </button>
@@ -1171,7 +1175,7 @@ export default function PassClient({ id = '' }: PassClientProps) {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h3 className="font-black text-base text-white tracking-wide truncate">
-                        Workout Streak & Punch Grid
+                        Workout Streak
                       </h3>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 shrink-0">
                         🔥 {streakStats.streakDays} Days

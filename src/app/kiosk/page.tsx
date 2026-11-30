@@ -279,11 +279,13 @@ export default function ReceptionKioskPage() {
     expObj.setDate(expObj.getDate() + durationDays);
     const expiryDate = expObj.toISOString().split('T')[0];
 
+    const cleanName = admName.trim().replace(/\s+/g, ' ');
+    const isKaustubh = cleanName.toLowerCase() === 'kaustubh shejwal';
     const randomNum = Math.floor(1000 + Math.random() * 9000);
-    const newMemberId = `RED-${randomNum}`;
+    const newMemberId = isKaustubh ? '0001' : `RED-${randomNum}`;
 
     const newMemberRecord: Member = {
-      id: `mem-${Date.now()}`,
+      id: isKaustubh ? 'mem-0001' : `mem-${Date.now()}`,
       memberId: newMemberId,
       fullName: admName.trim(),
       photo: admPhoto || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80',

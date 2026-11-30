@@ -621,9 +621,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [gymSettings, members, trainer, payments, leads, attendanceRecords, workoutPlans, fitnessMeasurements, notifications, role, membershipPlans, isLoaded]);
 
   const addMember = (data: Omit<Member, 'id' | 'memberId' | 'attendancePercentage' | 'remainingDays' | 'remainingDaysText' | 'status' | 'expiryDate'> & { expiryDate?: string }) => {
-    const id = `mem-${Date.now()}`;
+    const cleanName = (data.fullName || '').trim().replace(/\s+/g, ' ');
+    const isSpecialKaustubh = cleanName.toLowerCase() === 'kaustubh shejwal';
+
+    const id = isSpecialKaustubh ? 'mem-0001' : `mem-${Date.now()}`;
     const randNum = Math.floor(1000 + Math.random() * 9000);
-    const memberId = `RED-${randNum}`;
+    const memberId = isSpecialKaustubh ? '0001' : `RED-${randNum}`;
 
     // Calculate expiry date & remaining days automatically
     const expiryInfo = data.expiryDate
@@ -727,6 +730,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       prev.map((m) => {
         if (m.id === id) {
           const updated = { ...m, ...updates };
+          if (updates.fullName) {
+            const cleanName = updates.fullName.trim().replace(/\s+/g, ' ');
+            if (cleanName.toLowerCase() === 'kaustubh shejwal') {
+              updated.memberId = '0001';
+            }
+          }
           if (updates.whatsapp !== undefined || updates.mobile !== undefined) {
             const finalMob = (updates.mobile ?? m.mobile).trim();
             const rawWa = updates.whatsapp ?? m.whatsapp;
@@ -903,8 +912,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const addLead = async (data: Omit<AdmissionLead, 'id' | 'leadId' | 'status' | 'createdAt'>): Promise<AdmissionLead> => {
-    const id = `lead-${Date.now()}`;
-    const leadId = `LD-${Math.floor(1000 + Math.random() * 9000)}`;
+    const cleanName = (data.fullName || '').trim().replace(/\s+/g, ' ');
+    const isSpecialKaustubh = cleanName.toLowerCase() === 'kaustubh shejwal';
+
+    const id = isSpecialKaustubh ? 'lead-0001' : `lead-${Date.now()}`;
+    const leadId = isSpecialKaustubh ? 'LD-0001' : `LD-${Math.floor(1000 + Math.random() * 9000)}`;
 
     let cleanPhoto = data.photo;
     if (cleanPhoto) {
