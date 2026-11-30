@@ -26,7 +26,8 @@ import {
   Phone,
   Filter,
   Check,
-  Gift
+  Gift,
+  ArrowUpDown
 } from 'lucide-react';
 
 interface MemberManagementProps {
@@ -47,6 +48,16 @@ export const MemberManagement: React.FC<MemberManagementProps> = ({ initialAddOp
   const [statusFilter, setStatusFilter] = useState<'all' | 'Active' | 'Expiring Soon' | 'Expired'>('all');
   const [planFilter, setPlanFilter] = useState<string>('all');
   const [expiryFilter, setExpiryFilter] = useState<'all' | 'expired' | 'today' | '3days' | '7days' | '30days'>('all');
+
+  // Sort & View As state
+  type MemberSortOption =
+    | 'alphabetical_asc'
+    | 'alphabetical_desc'
+    | 'admission_desc'
+    | 'admission_asc'
+    | 'expiry_asc';
+
+  const [sortBy, setSortBy] = useState<MemberSortOption>('alphabetical_asc');
 
   // Active More Dropdown
   const [activeMoreMenuId, setActiveMoreMenuId] = useState<string | null>(null);
@@ -111,9 +122,9 @@ export const MemberManagement: React.FC<MemberManagementProps> = ({ initialAddOp
     return { total, active, expiringSoon, expired };
   }, [members]);
 
-  // Filter members
+  // Filter & Sort members
   const filteredMembers = useMemo(() => {
-    return members.filter((m) => {
+    const list = members.filter((m) => {
       // Search query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
@@ -155,7 +166,32 @@ export const MemberManagement: React.FC<MemberManagementProps> = ({ initialAddOp
 
       return true;
     });
-  }, [members, searchQuery, statusFilter, planFilter, expiryFilter]);
+
+    return [...list].sort((a, b) => {
+      if (sortBy === 'alphabetical_asc') {
+        return a.fullName.localeCompare(b.fullName, undefined, { sensitivity: 'base' });
+      }
+      if (sortBy === 'alphabetical_desc') {
+        return b.fullName.localeCompare(a.fullName, undefined, { sensitivity: 'base' });
+      }
+      if (sortBy === 'admission_desc') {
+        // Newest join date first, oldest at bottom
+        const timeA = a.joinDate ? new Date(a.joinDate).getTime() : 0;
+        const timeB = b.joinDate ? new Date(b.joinDate).getTime() : 0;
+        return timeB - timeA;
+      }
+      if (sortBy === 'admission_asc') {
+        // Oldest join date first, newest at bottom
+        const timeA = a.joinDate ? new Date(a.joinDate).getTime() : 0;
+        const timeB = b.joinDate ? new Date(b.joinDate).getTime() : 0;
+        return timeA - timeB;
+      }
+      if (sortBy === 'expiry_asc') {
+        return a.remainingDays - b.remainingDays;
+      }
+      return 0;
+    });
+  }, [members, searchQuery, statusFilter, planFilter, expiryFilter, sortBy]);
 
   const handleOpenAdd = () => {
     setEditingMemberId(null);
@@ -381,75 +417,131 @@ export const MemberManagement: React.FC<MemberManagementProps> = ({ initialAddOp
 
       {/* Main Card with Filters and Directory Table */}
       <div className="bg-white rounded-xl border border-black/10 shadow-2xs overflow-hidden">
-        {/* Filters Bar */}
-        <div className="p-4 border-b border-black/10 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          {/* Search box */}
-          <div className="relative w-full md:w-72">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#71717A]" />
-            <input
-              type="text"
-              placeholder="Search by name, ID or mobile..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs border border-black/10 bg-[#F8F6F4] text-[#1A1A1A] placeholder:text-[#A1A1AA] focus:outline-none focus:ring-1 focus:ring-[#C41E3A] focus:bg-white"
-            />
+        {/* Filters and View As Sorting Bar */}
+        <div className="p-4 border-b border-black/10 flex flex-col gap-3">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            {/* Search box */}
+            <div className="relative w-full md:w-72">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#71717A]" />
+              <input
+                type="text"
+                placeholder="Search by name, ID or mobile..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs border border-black/10 bg-[#F8F6F4] text-[#1A1A1A] placeholder:text-[#A1A1AA] focus:outline-none focus:ring-1 focus:ring-[#C41E3A] focus:bg-white"
+              />
+            </div>
+
+            {/* Select dropdown filters */}
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Status */}
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as any)}
+                className="px-2.5 py-1.5 rounded-lg text-xs border border-black/10 bg-[#F8F6F4] text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#C41E3A] font-medium"
+              >
+                <option value="all">All Statuses</option>
+                <option value="Active">Active</option>
+                <option value="Expiring Soon">Expiring Soon (≤3d)</option>
+                <option value="Expired">Expired</option>
+              </select>
+
+              {/* Plan */}
+              <select
+                value={planFilter}
+                onChange={(e) => setPlanFilter(e.target.value)}
+                className="px-2.5 py-1.5 rounded-lg text-xs border border-black/10 bg-[#F8F6F4] text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#C41E3A] font-medium"
+              >
+                <option value="all">All Plans</option>
+                <option value="Monthly">Monthly</option>
+                <option value="Quarterly">Quarterly</option>
+                <option value="Half-Yearly">Half-Yearly</option>
+                <option value="Annual">Annual</option>
+                <option value="Custom">Custom</option>
+              </select>
+
+              {/* Expiry Window */}
+              <select
+                value={expiryFilter}
+                onChange={(e) => setExpiryFilter(e.target.value as any)}
+                className="px-2.5 py-1.5 rounded-lg text-xs border border-black/10 bg-[#F8F6F4] text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#C41E3A] font-medium"
+              >
+                <option value="all">All Expiries</option>
+                <option value="today">Expires Today</option>
+                <option value="3days">Expires in ≤3 Days</option>
+                <option value="7days">Expires in ≤7 Days</option>
+                <option value="30days">Expires in ≤30 Days</option>
+                <option value="expired">Already Expired</option>
+              </select>
+
+              {(searchQuery || statusFilter !== 'all' || planFilter !== 'all' || expiryFilter !== 'all') && (
+                <button
+                  onClick={() => {
+                    setSearchQuery('');
+                    setStatusFilter('all');
+                    setPlanFilter('all');
+                    setExpiryFilter('all');
+                  }}
+                  className="px-2.5 py-1.5 text-xs text-[#71717A] hover:text-[#C41E3A] underline font-medium cursor-pointer"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* Select dropdown filters */}
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Status */}
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="px-2.5 py-1.5 rounded-lg text-xs border border-black/10 bg-[#F8F6F4] text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#C41E3A]"
-            >
-              <option value="all">All Statuses</option>
-              <option value="Active">Active</option>
-              <option value="Expiring Soon">Expiring Soon (≤3d)</option>
-              <option value="Expired">Expired</option>
-            </select>
+          {/* View As & Sorting Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-black/5 text-xs">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[11px] font-bold text-[#71717A] uppercase tracking-wider flex items-center gap-1">
+                <ArrowUpDown className="w-3.5 h-3.5 text-[#C41E3A]" />
+                View As:
+              </span>
 
-            {/* Plan */}
-            <select
-              value={planFilter}
-              onChange={(e) => setPlanFilter(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg text-xs border border-black/10 bg-[#F8F6F4] text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#C41E3A]"
-            >
-              <option value="all">All Plans</option>
-              <option value="Monthly">Monthly</option>
-              <option value="Quarterly">Quarterly</option>
-              <option value="Half-Yearly">Half-Yearly</option>
-              <option value="Annual">Annual</option>
-              <option value="Custom">Custom</option>
-            </select>
-
-            {/* Expiry Window */}
-            <select
-              value={expiryFilter}
-              onChange={(e) => setExpiryFilter(e.target.value as any)}
-              className="px-2.5 py-1.5 rounded-lg text-xs border border-black/10 bg-[#F8F6F4] text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#C41E3A]"
-            >
-              <option value="all">All Expiries</option>
-              <option value="today">Expires Today</option>
-              <option value="3days">Expires in ≤3 Days</option>
-              <option value="7days">Expires in ≤7 Days</option>
-              <option value="30days">Expires in ≤30 Days</option>
-              <option value="expired">Already Expired</option>
-            </select>
-
-            {(searchQuery || statusFilter !== 'all' || planFilter !== 'all' || expiryFilter !== 'all') && (
+              {/* Quick toggle pill: Alphabetical */}
               <button
-                onClick={() => {
-                  setSearchQuery('');
-                  setStatusFilter('all');
-                  setPlanFilter('all');
-                  setExpiryFilter('all');
-                }}
-                className="px-2.5 py-1.5 text-xs text-[#71717A] hover:text-[#C41E3A] underline"
+                type="button"
+                onClick={() => setSortBy(sortBy === 'alphabetical_asc' ? 'alphabetical_desc' : 'alphabetical_asc')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border ${
+                  sortBy.startsWith('alphabetical')
+                    ? 'bg-[#1A1A1A] text-white border-black shadow-xs'
+                    : 'bg-[#F8F6F4] hover:bg-neutral-200 text-[#1A1A1A] border-black/10'
+                }`}
+                title="Sort members in alphabetical order"
               >
-                Reset
+                <span>Alphabetical {sortBy === 'alphabetical_desc' ? '(Z → A)' : '(A → Z)'}</span>
               </button>
-            )}
+
+              {/* Quick toggle pill: Admission Date (Oldest on bottom) */}
+              <button
+                type="button"
+                onClick={() => setSortBy(sortBy === 'admission_desc' ? 'admission_asc' : 'admission_desc')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border ${
+                  sortBy.startsWith('admission')
+                    ? 'bg-[#C41E3A] text-white border-[#C41E3A] shadow-xs'
+                    : 'bg-[#F8F6F4] hover:bg-neutral-200 text-[#1A1A1A] border-black/10'
+                }`}
+                title="Sort members by admission date (newest first, oldest on bottom)"
+              >
+                <span>Admission Date {sortBy === 'admission_desc' ? '(Oldest on bottom)' : '(Oldest on top)'}</span>
+              </button>
+            </div>
+
+            {/* Dropdown selector for all sort/view modes */}
+            <div className="flex items-center gap-1.5 ml-auto">
+              <span className="text-[11px] text-[#71717A] hidden sm:inline font-medium">Order:</span>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as MemberSortOption)}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-black/10 bg-[#F8F6F4] text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#C41E3A] cursor-pointer"
+              >
+                <option value="alphabetical_asc">Alphabetical Order (A → Z)</option>
+                <option value="alphabetical_desc">Alphabetical Order (Z → A)</option>
+                <option value="admission_desc">Admission Date (Oldest on bottom)</option>
+                <option value="admission_asc">Admission Date (Oldest on top)</option>
+                <option value="expiry_asc">Expiry Date (Expiring soonest)</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -466,12 +558,39 @@ export const MemberManagement: React.FC<MemberManagementProps> = ({ initialAddOp
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#F8F6F4] text-[#71717A] font-semibold border-b border-black/10 uppercase tracking-wider text-[10px]">
                   <tr>
-                    <th className="py-3 px-4">Member</th>
+                    <th
+                      className="py-3 px-4 cursor-pointer hover:text-[#C41E3A] select-none transition-colors"
+                      onClick={() => setSortBy(sortBy === 'alphabetical_asc' ? 'alphabetical_desc' : 'alphabetical_asc')}
+                      title="Click to sort Alphabetically (A-Z / Z-A)"
+                    >
+                      <div className="flex items-center gap-1">
+                        <span>Member</span>
+                        <ArrowUpDown className={`w-3 h-3 ${sortBy.startsWith('alphabetical') ? 'text-[#C41E3A]' : 'opacity-40'}`} />
+                      </div>
+                    </th>
                     <th className="py-3 px-4">Member ID</th>
                     <th className="py-3 px-4">Mobile</th>
                     <th className="py-3 px-4">Plan</th>
-                    <th className="py-3 px-4">Join Date</th>
-                    <th className="py-3 px-4">Expiry Date</th>
+                    <th
+                      className="py-3 px-4 cursor-pointer hover:text-[#C41E3A] select-none transition-colors"
+                      onClick={() => setSortBy(sortBy === 'admission_desc' ? 'admission_asc' : 'admission_desc')}
+                      title="Click to sort by Admission Date (Oldest at bottom)"
+                    >
+                      <div className="flex items-center gap-1">
+                        <span>Join Date</span>
+                        <ArrowUpDown className={`w-3 h-3 ${sortBy.startsWith('admission') ? 'text-[#C41E3A]' : 'opacity-40'}`} />
+                      </div>
+                    </th>
+                    <th
+                      className="py-3 px-4 cursor-pointer hover:text-[#C41E3A] select-none transition-colors"
+                      onClick={() => setSortBy(sortBy === 'expiry_asc' ? 'alphabetical_asc' : 'expiry_asc')}
+                      title="Click to sort by Expiry Date"
+                    >
+                      <div className="flex items-center gap-1">
+                        <span>Expiry Date</span>
+                        <ArrowUpDown className={`w-3 h-3 ${sortBy === 'expiry_asc' ? 'text-[#C41E3A]' : 'opacity-40'}`} />
+                      </div>
+                    </th>
                     <th className="py-3 px-4">Days Remaining</th>
                     <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4 text-right">Actions</th>
