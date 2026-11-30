@@ -474,73 +474,33 @@ export const MemberManagement: React.FC<MemberManagementProps> = ({ initialAddOp
                 <option value="expired">Already Expired</option>
               </select>
 
-              {(searchQuery || statusFilter !== 'all' || planFilter !== 'all' || expiryFilter !== 'all') && (
+              {/* Compact Sort / View As */}
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as MemberSortOption)}
+                className="px-2.5 py-1.5 rounded-lg text-xs border border-black/10 bg-[#F8F6F4] text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#C41E3A] font-medium cursor-pointer"
+              >
+                <option value="alphabetical_asc">Sort: A → Z</option>
+                <option value="alphabetical_desc">Sort: Z → A</option>
+                <option value="admission_desc">Sort: Admission (Oldest Bottom)</option>
+                <option value="admission_asc">Sort: Admission (Oldest Top)</option>
+                <option value="expiry_asc">Sort: Expiring Soonest</option>
+              </select>
+
+              {(searchQuery || statusFilter !== 'all' || planFilter !== 'all' || expiryFilter !== 'all' || sortBy !== 'alphabetical_asc') && (
                 <button
                   onClick={() => {
                     setSearchQuery('');
                     setStatusFilter('all');
                     setPlanFilter('all');
                     setExpiryFilter('all');
+                    setSortBy('alphabetical_asc');
                   }}
-                  className="px-2.5 py-1.5 text-xs text-[#71717A] hover:text-[#C41E3A] underline font-medium cursor-pointer"
+                  className="px-2 py-1 text-xs text-[#71717A] hover:text-[#C41E3A] underline font-medium cursor-pointer"
                 >
                   Reset
                 </button>
               )}
-            </div>
-          </div>
-
-          {/* View As & Sorting Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-black/5 text-xs">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[11px] font-bold text-[#71717A] uppercase tracking-wider flex items-center gap-1">
-                <ArrowUpDown className="w-3.5 h-3.5 text-[#C41E3A]" />
-                View As:
-              </span>
-
-              {/* Quick toggle pill: Alphabetical */}
-              <button
-                type="button"
-                onClick={() => setSortBy(sortBy === 'alphabetical_asc' ? 'alphabetical_desc' : 'alphabetical_asc')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border ${
-                  sortBy.startsWith('alphabetical')
-                    ? 'bg-[#1A1A1A] text-white border-black shadow-xs'
-                    : 'bg-[#F8F6F4] hover:bg-neutral-200 text-[#1A1A1A] border-black/10'
-                }`}
-                title="Sort members in alphabetical order"
-              >
-                <span>Alphabetical {sortBy === 'alphabetical_desc' ? '(Z → A)' : '(A → Z)'}</span>
-              </button>
-
-              {/* Quick toggle pill: Admission Date (Oldest on bottom) */}
-              <button
-                type="button"
-                onClick={() => setSortBy(sortBy === 'admission_desc' ? 'admission_asc' : 'admission_desc')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border ${
-                  sortBy.startsWith('admission')
-                    ? 'bg-[#C41E3A] text-white border-[#C41E3A] shadow-xs'
-                    : 'bg-[#F8F6F4] hover:bg-neutral-200 text-[#1A1A1A] border-black/10'
-                }`}
-                title="Sort members by admission date (newest first, oldest on bottom)"
-              >
-                <span>Admission Date {sortBy === 'admission_desc' ? '(Oldest on bottom)' : '(Oldest on top)'}</span>
-              </button>
-            </div>
-
-            {/* Dropdown selector for all sort/view modes */}
-            <div className="flex items-center gap-1.5 ml-auto">
-              <span className="text-[11px] text-[#71717A] hidden sm:inline font-medium">Order:</span>
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as MemberSortOption)}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-black/10 bg-[#F8F6F4] text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#C41E3A] cursor-pointer"
-              >
-                <option value="alphabetical_asc">Alphabetical Order (A → Z)</option>
-                <option value="alphabetical_desc">Alphabetical Order (Z → A)</option>
-                <option value="admission_desc">Admission Date (Oldest on bottom)</option>
-                <option value="admission_asc">Admission Date (Oldest on top)</option>
-                <option value="expiry_asc">Expiry Date (Expiring soonest)</option>
-              </select>
             </div>
           </div>
         </div>
