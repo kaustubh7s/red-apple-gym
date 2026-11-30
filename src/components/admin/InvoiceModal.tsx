@@ -9,6 +9,7 @@ import {
   MessageCircle,
   Copy,
   Check,
+  CheckCircle2,
   ShieldCheck
 } from 'lucide-react';
 import {
